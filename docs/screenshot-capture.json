@@ -1,0 +1,153 @@
+{
+  "method": "Real browser viewport captures; resize to content before capturing; never capture beyond viewport",
+  "source_ui_modified": false,
+  "isolated_sample_data": true,
+  "captures": [
+    {
+      "file": "home.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "bf4b75f528f40a513e03df59c7a4f1767115f5dd4e2832007460acf5abd03f8b"
+    },
+    {
+      "file": "login.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "4b355591c25004cf51417c5df7649a6127a488b70b1725e02291e708a2c215d0"
+    },
+    {
+      "file": "register.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "fc310299cbab64dfd623510fdffaadb46c6d32a56283cd99f12777685e4760cf"
+    },
+    {
+      "file": "dashboard.png",
+      "viewport": [
+        1440,
+        2947
+      ],
+      "sha256": "1cacd16fdc48598ef42d9c036099fa8ca0708b6558cfb0505c93b730e63dcc8e"
+    },
+    {
+      "file": "catalog.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "59baf82171d829e63c4d28f37a17ab14f814149dde91c0887e5a70aad1aa6c18"
+    },
+    {
+      "file": "gallery.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "9473ee1a3241285d230ff01a12a22a9a4a79f7b6966ed2e8dae33459d3ea34c8"
+    },
+    {
+      "file": "profile.png",
+      "viewport": [
+        1440,
+        1339
+      ],
+      "sha256": "602f3b41a9a713daff78ab108b067debb40486c67146690b3a7a560072e14e12"
+    },
+    {
+      "file": "portfolio.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "bc53da48902c98572e7453bd390cbff31ae6abed7d886f888a7ac5ae34365b07"
+    },
+    {
+      "file": "workshop.png",
+      "viewport": [
+        1440,
+        1511
+      ],
+      "sha256": "555265f642ade06c2477cb2db925a5b0096026ecb5bf626efced03de10268811"
+    },
+    {
+      "file": "settings.png",
+      "viewport": [
+        1440,
+        3620
+      ],
+      "sha256": "cc2645f859f1353b2c720c09d61f0e6110bb13e707250fd05705cdfd9fb2b91a"
+    },
+    {
+      "file": "wallets.png",
+      "viewport": [
+        1440,
+        1652
+      ],
+      "sha256": "75c83c25f888d37ba73cac1f61f7e6d4374425912681f20a95241e45e1d27dd2"
+    },
+    {
+      "file": "text-detail.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "50f3475d17786ef1b69d0be6395b39da5b43b7a87d06c121529ed0a1706fa27d"
+    },
+    {
+      "file": "art-detail.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "8f49743a78624af34d656f7de9c4946e16c1a442a3f15a11776cf492fe8b5e40"
+    },
+    {
+      "file": "checkout.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "c15d294779b5163a9a6978330964ec104a1221e2acf11dc2ab0576811df6a22d"
+    },
+    {
+      "file": "purchase-result.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "1172c8a9276bca8348b5a8514f2327ab52003fb8ce3d7bb658ae1c6c2475c38e"
+    },
+    {
+      "file": "reader.png",
+      "viewport": [
+        1440,
+        1050
+      ],
+      "sha256": "846190fcf23c9164157375e544c85c6fcbe1ab553bf8aed29cd98e4b96d4d829"
+    },
+    {
+      "file": "library.png",
+      "viewport": [
+        1440,
+        1074
+      ],
+      "sha256": "2dbc403f6d794bfbae937a61204fb36f2b17e6f27e7e784e8afb42994dce54f7"
+    },
+    {
+      "file": "mobile.png",
+      "viewport": [
+        980,
+        2121
+      ],
+      "sha256": "4a88f8b304dc862f8b014c54be46c53a8b916a23bc5e43d4258f8459b823db18"
+    }
+  ],
+  "javascript_errors": [],
+  "failed_responses": []
+}

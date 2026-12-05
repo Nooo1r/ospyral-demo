@@ -72,6 +72,14 @@ Both shared test accounts start with **1,000 fictional OSP**. Quick entry uses t
 
 </details>
 
+Screenshots are captured in real browser viewports, enlarged to the page content where needed. This keeps fixed backgrounds and canvas effects visible throughout the image. To regenerate them with locally installed Chrome or Chromium:
+
+```bash
+python scripts/capture_screenshots.py
+```
+
+The capture script uses a temporary database and browser profile. It leaves your demo accounts and purchases intact. Capture settings are recorded in [the screenshot report](docs/screenshot-capture.json).
+
 ## Demo boundaries
 
 **OSP credits here have no monetary value.** All purchases are simulated and settled immediately. This repository contains no live deposits, withdrawals, TON connections, Telegram bots, email verification, external exchange-rate requests or production moderation workflows.
