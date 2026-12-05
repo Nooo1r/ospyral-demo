@@ -1,0 +1,150 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Репорты{% endblock %}
+{% block page_title %}Репорты{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Жалобы пользователей на профили и контент</p>
+{% endblock %}
+
+{% block content %}
+<section class="admin-card">
+  <form method="get" class="admin-filters">
+    <div class="admin-grid admin-grid--4">
+      <div>
+        <label>Поиск</label>
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="username, title, комментарий">
+      </div>
+
+      <div>
+        <label>Статус</label>
+        <select name="status" class="form-control">
+          <option value="">Все</option>
+          {% for value, label in Status.choices %}
+            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label>Причина</label>
+        <select name="reason" class="form-control">
+          <option value="">Все</option>
+          {% for value, label in Reason.choices %}
+            <option value="{{ value }}" {% if reason == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label>Приоритет</label>
+        <select name="priority" class="form-control">
+          <option value="">Все</option>
+          {% for value, label in Priority.choices %}
+            <option value="{{ value }}" {% if priority == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="admin-grid admin-grid--4" style="margin-top: 12px;">
+      <div>
+        <label>Тип объекта</label>
+        <select name="target_type" class="form-control">
+          <option value="">Все</option>
+          {% for value, label in target_type_choices %}
+            <option value="{{ value }}" {% if target_type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label>Показ</label>
+        <select name="archive_scope" class="form-control">
+          <option value="active" {% if archive_scope == "active" %}selected{% endif %}>Активные</option>
+          <option value="archived" {% if archive_scope == "archived" %}selected{% endif %}>Архив</option>
+          <option value="all" {% if archive_scope == "all" %}selected{% endif %}>Все</option>
+        </select>
+      </div>
+
+      <div style="display:flex; align-items:flex-end; gap:10px;">
+        <button type="submit" class="admin-btn admin-btn--primary">Фильтровать</button>
+        <a href="{% url 'users_admin:reports_list' %}" class="admin-btn">Сбросить</a>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="admin-card">
+  {% if rows %}
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Дата</th>
+            <th>Статус</th>
+            <th>Приоритет</th>
+            <th>Причина</th>
+            <th>Объект</th>
+            <th>Отправитель</th>
+            <th>Цель</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td>#{{ r.id }}</td>
+              <td>{{ r.created_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ r.get_status_display }}</td>
+              <td>{{ r.get_priority_display }}</td>
+              <td>{{ r.get_reason_code_display }}</td>
+
+              <td>
+                <div>{{ r.snapshot_title|default:"—" }}</div>
+                <div style="opacity:.7; font-size:.92em;">{{ r.content_type.model }} #{{ r.object_id }}</div>
+
+                {% if r.frozen_by_reports %}
+                  <div style="margin-top:6px;">
+                    <span class="admin-badge admin-badge--warning">Заморожен</span>
+                  </div>
+                {% endif %}
+              </td>
+
+              <td>
+                <a href="{% url 'users_admin:user_detail' r.reporter_id %}">
+                  {{ r.reporter.username }}
+                </a>
+              </td>
+              <td>
+                <a href="{% url 'users_admin:user_detail' r.target_user_id %}">
+                  {{ r.target_user.username }}
+                </a>
+              </td>
+              <td>
+                <a class="admin-btn admin-btn--small" href="{% url 'users_admin:report_detail' r.id %}">
+                  Открыть
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <div class="admin-pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&status={{ status }}&reason={{ reason }}&priority={{ priority }}&target_type={{ target_type }}&archive_scope={{ archive_scope }}">← Назад</a>
+        {% endif %}
+        <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&status={{ status }}&reason={{ reason }}&priority={{ priority }}&target_type={{ target_type }}&archive_scope={{ archive_scope }}">Вперёд →</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="admin-empty">Репорты не найдены.</div>
+  {% endif %}
+</section>
+{% endblock %}

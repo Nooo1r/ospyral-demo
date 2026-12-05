@@ -1,0 +1,59 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Начислить OSP{% endblock %}
+{% block page_title %}Начислить OSP{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Ручное начисление OSP на внутренний кошелёк пользователя</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <h3 class="admin-card__title">Новое начисление</h3>
+      <p class="admin-card__text">
+        Поиск работает по username или email. Сумма зачисляется на внутренний OSP-кошелёк пользователя.
+      </p>
+
+      <form method="post" class="admin-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="admin-alert admin-alert--danger">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div class="admin-field">
+          <label class="admin-label" for="id_query">Пользователь</label>
+          {{ form.query }}
+          {% if form.query.errors %}
+            <div class="admin-form-error">{{ form.query.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="admin-field">
+          <label class="admin-label" for="id_amount">Сумма (OSP)</label>
+          {{ form.amount }}
+          {% if form.amount.errors %}
+            <div class="admin-form-error">{{ form.amount.errors.0 }}</div>
+          {% endif %}
+          {% if form.amount.help_text %}
+            <div class="admin-help-text">{{ form.amount.help_text }}</div>
+          {% endif %}
+        </div>
+
+        <div class="admin-field">
+          <label class="admin-label" for="id_note">Комментарий</label>
+          {{ form.note }}
+          {% if form.note.errors %}
+            <div class="admin-form-error">{{ form.note.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--primary">Начислить</button>
+          <a href="{% url 'users_admin:admin_index' %}" class="admin-btn admin-btn--ghost">Отмена</a>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

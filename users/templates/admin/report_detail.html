@@ -1,0 +1,211 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Репорт #{{ report.id }}{% endblock %}
+{% block page_title %}Репорт #{{ report.id }}{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Детальный просмотр жалобы и решение модератора</p>
+{% endblock %}
+
+{% block content %}
+<section class="admin-card">
+  <div class="admin-grid admin-grid--2">
+    <div>
+      <h3>Основная информация</h3>
+      <p><strong>Статус:</strong> {{ report.get_status_display }}</p>
+      <p><strong>Приоритет:</strong> {{ report.get_priority_display }}</p>
+      <p><strong>Причина:</strong> {{ report.get_reason_code_display }}</p>
+      <p><strong>Создан:</strong> {{ report.created_at|date:"d.m.Y H:i" }}</p>
+      <p><strong>Обновлён:</strong> {{ report.updated_at|date:"d.m.Y H:i" }}</p>
+      <p><strong>Проверил:</strong>
+        {% if report.reviewed_by %}
+          <a href="{% url 'users_admin:user_detail' report.reviewed_by_id %}">{{ report.reviewed_by.username }}</a>
+          — {{ report.reviewed_at|date:"d.m.Y H:i" }}
+        {% else %}
+          —
+        {% endif %}
+      </p>
+
+      <p>
+        <strong>Архив:</strong>
+        {% if report.is_archived %}
+          Да
+          {% if report.archived_at %}
+            — {{ report.archived_at|date:"d.m.Y H:i" }}
+          {% endif %}
+          {% if report.archived_by %}
+            ({{ report.archived_by.username }})
+          {% endif %}
+        {% else %}
+          Нет
+        {% endif %}
+      </p>
+
+    </div>
+
+    <div>
+      <h3>Участники</h3>
+      <p>
+        <strong>Кто пожаловался:</strong>
+        <a href="{% url 'users_admin:user_detail' report.reporter_id %}">{{ report.reporter.username }}</a>
+      </p>
+      <p>
+        <strong>На кого жалоба:</strong>
+        <a href="{% url 'users_admin:user_detail' report.target_user_id %}">{{ report.target_user.username }}</a>
+      </p>
+      <p><strong>IP:</strong> {{ report.reporter_ip|default:"—" }}</p>
+    
+      <p><strong>User-Agent:</strong> {{ report.reporter_user_agent|default:"—" }}</p>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+        <a class="admin-btn admin-btn--ghost" href="{% url 'users_admin:user_detail' report.reporter_id %}">
+          Открыть отправителя
+        </a>
+        <a class="admin-btn admin-btn--ghost" href="{% url 'users_admin:user_detail' report.target_user_id %}">
+          Открыть цель жалобы
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section class="admin-card">
+  <h3>Объект жалобы</h3>
+  <p><strong>Тип:</strong> {{ target.model }}</p>
+  <p><strong>ID:</strong> {{ target.object_id }}</p>
+  <p><strong>Название:</strong> {{ target.snapshot_title|default:"—" }}</p>
+  <p><strong>Владелец по снапшоту:</strong> {{ target.snapshot_owner_username|default:"—" }}</p>
+
+  <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+    <a class="admin-btn admin-btn--ghost" href="{% url 'users_admin:user_detail' report.target_user_id %}">
+      Открыть пользователя
+    </a>
+    {% if target.admin_link %}
+      <a class="admin-btn admin-btn--primary" href="{{ target.admin_link }}">Открыть в админке</a>
+    {% endif %}
+    {% if report.snapshot_url %}
+      <a class="admin-btn" href="{{ report.snapshot_url }}" target="_blank">Открыть публичную страницу</a>
+    {% endif %}
+  </div>
+
+  {% if target.snapshot_meta %}
+    <div style="margin-top:16px;">
+      <strong>Снапшот метаданных:</strong>
+      <pre class="admin-code">{{ target.snapshot_meta }}</pre>
+    </div>
+  {% endif %}
+</section>
+
+<section class="admin-card">
+  <h3>Состояние заморозки</h3>
+
+  {% if freeze_state.is_frozen %}
+    <div class="admin-alert admin-alert--warning">
+      <div>
+        <strong>Объект сейчас заморожен системой репортов.</strong>
+      </div>
+
+      {% if freeze_state.frozen_at %}
+        <div class="admin-help-text" style="margin-top:8px;">
+          Заморожен: {{ freeze_state.frozen_at|date:"d.m.Y H:i" }}
+        </div>
+      {% endif %}
+
+      {% if freeze_state.reason %}
+        <div class="admin-help-text" style="margin-top:8px;">
+          Причина: {{ freeze_state.reason }}
+        </div>
+      {% endif %}
+    </div>
+
+    <form method="post" action="{% url 'users_admin:report_unfreeze_target' report.id %}" style="margin-top:12px;">
+      {% csrf_token %}
+      <button type="submit" class="admin-btn admin-btn--success">
+        Снять заморозку
+      </button>
+    </form>
+  {% else %}
+    <div class="admin-note">
+      Заморозка по репортам не активна.
+    </div>
+  {% endif %}
+</section>
+
+<section class="admin-card">
+  <h3>Текст жалобы</h3>
+  <div class="admin-note">
+    {{ report.message|default:"Комментарий отсутствует."|linebreaks }}
+  </div>
+</section>
+
+<section class="admin-card">
+  <h3>Решение модератора</h3>
+
+  <form method="post" action="{% url 'users_admin:report_resolve' report.id %}">
+    {% csrf_token %}
+    <div class="admin-grid admin-grid--2">
+      <div>
+        <label>{{ form.priority.label }}</label>
+        {{ form.priority }}
+      </div>
+      <div>
+        <label>{{ form.resolution_code.label }}</label>
+        {{ form.resolution_code }}
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label>{{ form.admin_comment.label }}</label>
+      {{ form.admin_comment }}
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+      {% if report.status == "NEW" %}
+        <button formaction="{% url 'users_admin:report_take' report.id %}" class="admin-btn">
+          Взять в работу
+        </button>
+      {% endif %}
+
+      <button type="submit" class="admin-btn admin-btn--primary">
+        Подтвердить репорт
+      </button>
+
+      <button formaction="{% url 'users_admin:report_reject' report.id %}" class="admin-btn">
+        Отклонить
+      </button>
+
+      <button formaction="{% url 'users_admin:report_close' report.id %}" class="admin-btn">
+        Закрыть
+      </button>
+    </div>
+  </form>
+
+  {% if report.admin_comment %}
+    <div style="margin-top:18px;">
+      <strong>Текущий комментарий модератора:</strong>
+      <div class="admin-note">{{ report.admin_comment|linebreaks }}</div>
+    </div>
+  {% endif %}
+
+  {% if report.status == "RESOLVED" or report.status == "REJECTED" or report.status == "CLOSED" %}
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+      {% if not report.is_archived %}
+        <form method="post" action="{% url 'users_admin:report_archive' report.id %}">
+          {% csrf_token %}
+          <button type="submit" class="admin-btn admin-btn--ghost">
+            В архив
+          </button>
+        </form>
+      {% else %}
+        <form method="post" action="{% url 'users_admin:report_unarchive' report.id %}">
+          {% csrf_token %}
+          <button type="submit" class="admin-btn admin-btn--ghost">
+            Вернуть из архива
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+</section>
+{% endblock %}

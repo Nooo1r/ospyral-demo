@@ -1,0 +1,287 @@
+{% load static widget_tweaks %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Создать урок</title>
+  <link rel="stylesheet" href="{% static 'css/add_lesson.css' %}">
+  <script>
+    document.documentElement.dataset.lessonTitleId = "{{ form.title.auto_id }}";
+    document.documentElement.dataset.lessonDescId  = "{{ form.description.auto_id }}";
+    document.documentElement.dataset.coverInputId  = "{{ form.cover_image.auto_id }}";
+    document.documentElement.dataset.tagsInputId   = "{{ form.tags.auto_id }}";
+  </script>
+  <script src="{% static 'js/add_lesson.js' %}" defer></script>
+
+</head>
+<body>
+  <div class="dashboard">
+    <main class="content">
+      <h1>Новый урок</h1>
+
+      <form method="post"
+            enctype="multipart/form-data"
+            class="add-product-form"
+            novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="form-group">
+          <label for="{{ form.title.id_for_label }}">
+            Название
+            <span class="tooltip-icon"
+                  data-tooltip="Короткое, ясное, до 60 символов — как название курса или мастер-класса."></span>
+          </label>
+          <div class="with-counter">
+            {{ form.title|add_class:""|attr:"maxlength:60"|attr:"placeholder:Например: Ментальная архитектура сознания" }}
+            <span class="counter"
+                  data-for="{{ form.title.auto_id }}">0/60</span>
+          </div>
+          <div class="clear-icon" data-target="{{ form.title.auto_id }}">
+            🗑️ Очистить
+          </div>
+          {% if form.title.errors %}
+            <div class="err">{{ form.title.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.description.id_for_label }}">
+            Краткое описание
+            <span class="tooltip-icon"
+                  data-tooltip="Объясни, зачем нужен урок и чему научится участник (до 300 символов)."></span>
+          </label>
+          <div class="with-counter">
+            {{ form.description|add_class:"textarea"|attr:"maxlength:300"|attr:"rows:3"|attr:"placeholder:Сформулируй суть и ценность урока..." }}
+            <span class="counter"
+                  data-for="{{ form.description.auto_id }}">0/300</span>
+          </div>
+          <div class="clear-icon" data-target="{{ form.description.auto_id }}">
+            🗑️ Очистить
+          </div>
+          {% if form.description.errors %}
+            <div class="err">{{ form.description.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.category.id_for_label }}">
+            Категория
+            <span class="tooltip-icon"
+                  data-tooltip="Искусство, наука, философия, музыка, психология, бизнес, технологии, самопознание и др."></span>
+          </label>
+          {{ form.category|add_class:"" }}
+          {% if form.category.errors %}
+            <div class="err">{{ form.category.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.difficulty_level.id_for_label }}">
+            Уровень сложности
+            <span class="tooltip-icon"
+                  data-tooltip="Выбери, для кого урок: новичков, продвинутых или экспертов."></span>
+          </label>
+          {{ form.difficulty_level|add_class:"" }}
+          {% if form.difficulty_level.errors %}
+            <div class="err">{{ form.difficulty_level.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.languages.id_for_label }}">
+            Язык проведения
+            <span class="tooltip-icon"
+                  data-tooltip="Можно указать несколько языков через запятую: Russian, English, etc."></span>
+          </label>
+          {{ form.languages|add_class:""|attr:"placeholder:Например: Russian, English" }}
+          <div class="mini-hint">
+            Если урок доступен на нескольких языках — укажи все.
+          </div>
+          {% if form.languages.errors %}
+            <div class="err">{{ form.languages.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.price.id_for_label }}">
+            Цена
+            <span class="tooltip-icon"
+                  data-tooltip="Стоимость участия за весь урок или курс."></span>
+          </label>
+          <div class="price-field">
+            {{ form.price|add_class:"" }}
+            <span class="currency-symbol">₴</span>
+          </div>
+          <div class="mini-hint">
+            В дальнейшем можно будет привязать к USDT/OSP, сейчас — просто цена, 1 = 1 OSP / 1 $.
+          </div>
+          {% if form.price.errors %}
+            <div class="err">{{ form.price.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="field two">
+          <div class="form-group">
+            <label for="{{ form.session_count.id_for_label }}">
+              Количество сессий
+              <span class="tooltip-icon"
+                    data-tooltip="Сколько отдельных встреч или модулей входит в урок."></span>
+            </label>
+            {{ form.session_count|add_class:""|attr:"min:1"|attr:"type:number" }}
+            {% if form.session_count.errors %}
+              <div class="err">{{ form.session_count.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label for="{{ form.duration.id_for_label }}">
+              Общая длительность
+              <span class="tooltip-icon"
+                    data-tooltip="Формат: ЧЧ:ММ:СС, например 01:30:00 для полутора часов."></span>
+            </label>
+            {{ form.duration|add_class:""|attr:"placeholder:01:30:00" }}
+            {% if form.duration.errors %}
+              <div class="err">{{ form.duration.errors }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.start_time.id_for_label }}">
+            Время начала
+            <span class="tooltip-icon"
+                  data-tooltip="Если это прямой эфир — укажи дату и время старта. Для записи можно оставить пустым."></span>
+          </label>
+          {{ form.start_time|add_class:""|attr:"type:datetime-local" }}
+          {% if form.start_time.errors %}
+            <div class="err">{{ form.start_time.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.cover_image.id_for_label }}">
+            Обложка
+            <span class="tooltip-icon"
+                  data-tooltip="JPEG/PNG до 10 МБ. Это превью, которое увидит пользователь в академии."></span>
+          </label>
+          <div class="filebox dropbox" id="coverDrop">
+            {{ form.cover_image|add_class:"file" }}
+            <div class="file-help">
+              Перетащи файл сюда или выбери с диска. Покажем превью.
+            </div>
+          </div>
+          <div class="cover-preview" id="coverPreview" hidden>
+            <img alt="Превью обложки">
+          </div>
+          {% if form.cover_image.errors %}
+            <div class="err">{{ form.cover_image.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.lesson_link.id_for_label }}">
+            Ссылка на урок
+            <span class="tooltip-icon"
+                  data-tooltip="Ссылка на платформу проведения: Zoom, YouTube, Ospyral, собственный сайт и т.д."></span>
+          </label>
+          {{ form.lesson_link|add_class:""|attr:"placeholder:https://..." }}
+          {% if form.lesson_link.errors %}
+            <div class="err">{{ form.lesson_link.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.resources_link.id_for_label }}">
+            Материалы / презентации
+            <span class="tooltip-icon"
+                  data-tooltip="Ссылка на презентации, PDF, доп. материалы к уроку."></span>
+          </label>
+          {{ form.resources_link|add_class:""|attr:"placeholder:https://..." }}
+          {% if form.resources_link.errors %}
+            <div class="err">{{ form.resources_link.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.instructor.id_for_label }}">
+            Инструктор
+            <span class="tooltip-icon"
+                  data-tooltip="Как подписать автора урока: имя, псевдоним или бренд."></span>
+          </label>
+          {{ form.instructor|add_class:""|attr:"placeholder:Например: Nail Grinn" }}
+          {% if form.instructor.errors %}
+            <div class="err">{{ form.instructor.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="field two">
+          <div class="form-group">
+            <label for="{{ form.max_students.id_for_label }}">
+              Лимит участников
+              <span class="tooltip-icon"
+                    data-tooltip="Максимальное число участников. Оставь пустым, если лимита нет."></span>
+            </label>
+            {{ form.max_students|add_class:""|attr:"min:1"|attr:"type:number" }}
+            {% if form.max_students.errors %}
+              <div class="err">{{ form.max_students.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="switch-inline">
+              {{ form.is_live }}
+              <span>Прямой эфир (онлайн-трансляция)</span>
+            </label>
+            {% if form.is_live.errors %}
+              <div class="err">{{ form.is_live.errors }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.tags.id_for_label }}">
+            Теги
+            <span class="tooltip-icon"
+                  data-tooltip="Ключевые слова по теме урока. Можно через # или запятую."></span>
+          </label>
+          <div class="tag-input" data-target="{{ form.tags.auto_id }}">
+            {{ form.tags|add_class:""|attr:"placeholder:#mindset #business #art" }}
+            <div class="tag-pills" id="tagPills"></div>
+          </div>
+          <div class="mini-hint">
+            Не более 10 тегов, каждый — от 3 до 30 символов.
+          </div>
+          {% if form.tags.errors %}
+            <div class="err">{{ form.tags.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.status.id_for_label }}">
+            Статус
+            <span class="tooltip-icon"
+                  data-tooltip="Черновик — пока недоступен в академии. Опубликован — виден покупателям."></span>
+          </label>
+          {{ form.status|add_class:"" }}
+          {% if form.status.errors %}
+            <div class="err">{{ form.status.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">
+            Сохранить урок
+          </button>
+          <a href="{% url 'lesson_academy' %}" class="btn btn-secondary">
+            Отмена
+          </a>
+        </div>
+
+      </form>
+    </main>
+  </div>
+
+</body>
+</html>

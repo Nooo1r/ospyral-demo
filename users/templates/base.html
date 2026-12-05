@@ -1,0 +1,37 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Ospyral{% endblock %}</title>
+
+  <link rel="stylesheet" href="{% static 'css/notifications_toasts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
+
+  {% block extra_head %}{% endblock %}
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  <div class="app-container">
+    {% include "partials/sidebar.html" %}
+    <main class="app-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <form id="logout-form" action="{% url 'logout_view' %}" method="post" style="display:none">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  </form>
+
+  {% include "partials/notifications_toasts.html" %}
+
+
+  <script src="{% static 'js/notifications_toasts.js' %}" defer></script>
+  <script src="{% static 'js/sidebar.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+  
+</body>
+</html>

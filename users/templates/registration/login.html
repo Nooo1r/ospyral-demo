@@ -1,0 +1,106 @@
+{% load static csp %}
+
+{% load static widget_tweaks %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Вход — Ospyral</title>
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="auth-body">
+
+  <a class="auth-back" href="{% url 'home' %}" aria-label="На главную">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="auth-back__icon">
+      <path d="M14 7l-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </a>
+
+
+  <div class="bg-wrap" aria-hidden="true">
+    <canvas id="field"></canvas>
+    <canvas id="links"></canvas>
+    <div class="aurora"></div>
+  </div>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2 class="auth-title">Вход в аккаунт</h2>
+
+      <form method="post" action="{% url 'login' %}" class="auth-form">
+        {% csrf_token %}
+
+        <div class="field">
+          {% render_field form.email class="auth-input" placeholder="Email" %}
+          {% if form.email.errors %}<div class="field-error">{% for e in form.email.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        </div>
+
+        <div class="field password-field">
+          {% render_field form.password class="auth-input" placeholder="Пароль" autocomplete="current-password" %}
+          <button type="button"
+                  class="toggle-pass"
+                  data-state="hidden"
+                  aria-label="Показать пароль">
+
+            <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3.5"/>
+            </svg>
+
+            <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3l18 18M10.6 10.6a3.5 3.5 0 014.95 4.95M6.1 6.1A13.1 13.1 0 002 12s3.5 7 10 7a12.7 12.7 0 006-1.5"/>
+            </svg>
+          </button>
+          {% if form.password.errors %}<div class="field-error">{% for e in form.password.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        </div>
+
+        <div class="auth-links">
+          <a class="auth-link" href="{% url 'forgot_password' %}">
+            Забыли пароль?
+          </a>
+        </div>
+
+        <input type="hidden" name="cf_turnstile_response" id="cf-turnstile-response">
+        <div class="cf-turnstile" data-sitekey="{{ site_key }}" {% if not show_captcha %}style="display:none"{% endif %}></div>
+
+
+        <div class="auth-consent">
+          <input type="checkbox" id="agree_login" name="agree_rules" required>
+          <label for="agree_login">
+            Я согласен(-на) с <a class="rules" href="/rules/" target="_blank" rel="noopener">Правилами Ospyral</a>.
+          </label>
+        </div>
+
+        <button type="submit" class="auth-button magnet" disabled>Войти</button>
+      </form>
+
+      {% if form.non_field_errors %}
+        <div class="auth-error">
+          {% for err in form.non_field_errors %}{{ err }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="toast-stack" id="toast-stack">
+        {% for message in messages %}
+          <div class="auth-toast{% if message.tags %} {{ message.tags }}{% endif %}">{{ message }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="auth-footer">
+        Нет аккаунта? <a href="{% url 'register' %}">Зарегистрируйтесь</a>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>
+  <script defer src="{% static 'js/turnstile-init.js' %}"></script>
+  <script defer src="{% static 'js/auth-bg.js' %}"></script>
+  <script defer src="{% static 'js/toast.js' %}"></script>
+  <script defer src="{% static 'js/auth-consent.js' %}"></script>
+  <script defer src="{% static 'js/toggle-pass.js' %}"></script>
+  <script defer src="{% static 'js/lock-selection.js' %}"></script>
+
+</body>
+</html>

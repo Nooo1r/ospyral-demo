@@ -1,0 +1,8 @@
+{
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap": "vendor/offline/fonts-638b53fa09b6.css",
+  "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;600;700;800&display=swap": "vendor/offline/fonts-be0b5c1bc472.css",
+  "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap": "vendor/offline/fonts-6f5fd0172bac.css",
+  "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js": "vendor/offline/sortable-1.15.0.min.js",
+  "https://challenges.cloudflare.com/turnstile/v0/api.js": "vendor/offline/turnstile-disabled.js",
+  "https://unpkg.com/@tonconnect/ui@2.4.3/dist/tonconnect-ui.min.js": "vendor/offline/tonconnect-disabled.js"
+}

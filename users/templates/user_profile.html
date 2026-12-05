@@ -1,0 +1,665 @@
+{% extends "base_sidebar.html" %}
+{% load static osp_filters %}
+
+{% block title %}Профиль {{ visited_user.username }}{% endblock %}
+{% block body_class %}profile-page profile-page--public{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/profile.css' %}">
+  <link rel="stylesheet" href="{% static 'css/catalog_text_products.css' %}">
+  <link rel="stylesheet" href="{% static 'css/artwork_store.css' %}">
+  <link rel="stylesheet" href="{% static 'css/profile-background-themes.css' %}">
+  <link rel="stylesheet" href="{% static 'css/report-modal.css' %}">
+{% endblock %}
+
+{% block content %}
+
+  <div class="profile-background
+    {% if active_theme_payload.css_class == 'theme--vip-gold' %}
+      bg--vip-gold
+    {% elif active_theme_payload.css_class == 'theme--vip-star' %}
+      bg--vip-star
+    {% elif active_theme_payload.css_class == 'theme--vip-galaxy' %}
+      bg--vip-galaxy
+    {% elif active_background_payload.css_class %}
+      {{ active_background_payload.css_class }}
+    {% endif %}
+  "></div>
+
+  <div
+    class="profile-wrapper{% if active_theme_payload.css_class %} {{ active_theme_payload.css_class }}{% endif %}"
+    data-profile-bg-color="{{ active_background_payload.color|default:profile.bg_color|default:'#3498db' }}"
+    {% if active_background_payload.renderer_key %}
+      data-profile-renderer="{{ active_background_payload.renderer_key }}"
+    {% endif %}
+  >
+    <div class="profile-hero-shell">
+      <section
+        class="profile-hero-card{% if active_background_payload.css_class %} {{ active_background_payload.css_class }}{% endif %}"
+        {% if active_background_payload.image_url %}
+          style="--profile-card-bg-image: url('{{ active_background_payload.image_url }}');"
+        {% endif %}
+      >
+        <div class="profile-hero-glow" aria-hidden="true"></div>
+
+        <div class="profile-hero-main">
+          <div class="profile-avatar-wrap">
+            <img class="profile-avatar" src="{{ visited_user.profile_image_url }}" alt="Avatar" loading="lazy">
+          </div>
+
+          <div class="profile-hero-copy">
+            <div class="profile-kicker">
+              {% if active_plan %}
+                VIP {{ active_plan.level|default:"User" }}
+              {% else %}
+                Профиль автора
+              {% endif %}
+            </div>
+
+            <h1 class="profile-hero-title">
+              {{ profile.display_name|default:visited_user.username }}
+            </h1>
+
+            <div class="profile-hero-subtitle">@{{ visited_user.username }}</div>
+
+            {% if profile.bio %}
+              <p class="profile-hero-bio">{{ profile.bio }}</p>
+            {% endif %}
+
+            <div class="profile-stats">
+              <div class="profile-stat">
+                <span class="profile-stat__label">Популярность</span>
+                <span class="profile-stat__value">
+                  {{ popularity_base }}
+                  {% if vip_boost %}
+                    <span class="vip-boost">+{{ vip_boost }}</span>
+                  {% endif %}
+                </span>
+              </div>
+
+              <div class="profile-stat">
+                <span class="profile-stat__label">Продажи</span>
+                <span class="profile-stat__value">{{ total_sales|default:"0" }}</span>
+              </div>
+
+              <div class="profile-stat">
+                <span class="profile-stat__label">Продукты</span>
+                <span class="profile-stat__value">{{ total_products_count }}</span>
+              </div>
+
+              <div class="profile-stat">
+                <span class="profile-stat__label">Подарки</span>
+                <span class="profile-stat__value">{{ gifts|length }}</span>
+              </div>
+            </div>
+
+            {% if request.user.is_authenticated %}
+              <div class="profile-hero-actions">
+                <button type="button" class="btn-profile" data-profile-tab="gift-send">
+                  Подарить подарок
+                </button>
+
+                {% if request.user != visited_user %}
+                  <button
+                    type="button"
+                    class="report-trigger report-trigger--hero"
+                    data-open-report-modal="profile"
+                    aria-label="Отправить жалобу на профиль"
+                    title="Отправить жалобу"
+                  >
+                    🛡
+                  </button>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+      <section class="profile-tabs-shell">
+        <div class="profile-tabs-nav" role="tablist" aria-label="Разделы профиля">
+          <button
+            type="button"
+            class="profile-tab-btn is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="profile-tab-products"
+            id="tab-products"
+            data-profile-tab="products"
+          >
+            Продукты
+            <span class="profile-tab-btn__count">{{ total_products_count }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="profile-tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="profile-tab-gifts"
+            id="tab-gifts"
+            data-profile-tab="gifts"
+          >
+            Подарки
+            <span class="profile-tab-btn__count">{{ gifts|length }}</span>
+          </button>
+
+
+          <button
+            type="button"
+            class="profile-tab-btn"
+            role="tab"
+            aria-selected="false"
+            aria-controls="profile-tab-achievements"
+            id="tab-achievements"
+            data-profile-tab="achievements"
+          >
+            Достижения
+            <span class="profile-tab-btn__count">{{ achievements|length }}</span>
+          </button>
+        </div>
+
+        <div class="profile-tabs-panel">
+
+
+          <section
+            class="profile-tab-pane is-active"
+            id="profile-tab-products"
+            role="tabpanel"
+            aria-labelledby="tab-products"
+            data-profile-pane="products"
+          >
+            <section class="personal-products enhanced">
+              <div class="pp-head">
+                <h3 class="pp-title">Продукция пользователя</h3>
+
+                <div class="pp-controls">
+                  <div class="pp-search">
+                    <input id="pp-search-input" type="search" placeholder="Поиск по названию…" aria-label="Поиск продуктов">
+                  </div>
+                  <div class="pp-filters">
+                    <select id="pp-sort">
+                      <option value="-updated">Сначала обновлённые</option>
+                      <option value="title">По названию A→Z</option>
+                      <option value="-sales">По продажам ↓</option>
+                      <option value="price">По цене ↑</option>
+                      <option value="-price">По цене ↓</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="pp-tabs" role="tablist" aria-label="Категории продуктов">
+                  <button class="pp-tab is-active" role="tab" aria-selected="true" data-tab="all">Все</button>
+                  <button class="pp-tab" role="tab" aria-selected="false" data-tab="texts">Тексты</button>
+                  <button class="pp-tab" role="tab" aria-selected="false" data-tab="artworks">Изображения</button>
+                </div>
+              </div>
+
+              <div class="art-grid" data-panel="all">
+                {% for p in text_products %}
+                  {% with hex=p.owner.profile.bg_color %}
+                    <a class="tp-card"
+                      href="{% url 'public_view_text_product' p.pk %}"
+                      style="--ribbon-color: {{ hex|default:'#5b61dc' }};"
+                      aria-label="Открыть «{{ p.title }}»"
+                      data-type="text"
+                      data-status="approved"
+                      data-title="{{ p.title|lower }}"
+                      data-sales="{{ p.sales_count|default:0 }}"
+                      data-price="{{ p.price|default:0 }}"
+                      data-updated="{{ p.updated_at|date:'c' }}">
+
+                      <div class="tp-head">
+                        <div class="tp-chips">
+                          {% if p.get_category_display %}
+                            <span class="tp-chip">{{ p.get_category_display }}</span>
+                          {% endif %}
+                          {% if p.nsfw %}
+                            <span class="tp-chip danger" title="18+">NSFW</span>
+                          {% endif %}
+                        </div>
+
+                        {% if p.avg_rating is not None %}
+                          <div class="tp-rating"
+                              aria-label="Рейтинг {{ p.avg_rating|floatformat:1 }} из 5"
+                              title="Рейтинг {{ p.avg_rating|floatformat:1 }} / 5">
+                            <span class="vp-stars" style="--rating: {{ p.avg_rating|floatformat:1 }};" aria-hidden="true"></span>
+                            <span class="vp-score">{{ p.avg_rating|floatformat:1 }}</span>
+                          </div>
+                        {% endif %}
+                      </div>
+
+                      <div class="tp-body">
+                        <div class="tp-title" title="{{ p.title }}">{{ p.title }}</div>
+
+                        <div class="tp-summary">
+                          {{ p.description|default:"Без описания" }}
+                        </div>
+                      </div>
+
+                      <div class="tp-foot">
+                        <div class="tp-author" title="Автор: {{ p.owner.get_display_name|default:p.owner.username }}">
+                          <span class="tp-author-label">Автор:</span>
+                          <span class="tp-author-name">{{ p.owner.get_display_name|default:p.owner.username|truncatechars:26 }}</span>
+                        </div>
+
+                        <div class="tp-right">
+                          <div class="tp-price">
+                            <span class="tp-price-val">{{ p.price|floatformat:2 }}</span>
+                            <span class="tp-currency">{{ p.currency|default:"OSP" }}</span>
+                          </div>
+                          <div class="tp-cta" aria-hidden="true">Смотреть →</div>
+                        </div>
+                      </div>
+                    </a>
+                  {% endwith %}
+                {% endfor %}
+
+                {% if artworks %}
+                  {% for a in artworks %}
+                    <a class="art-card"
+                      style="--card-bg: {{ a.owner.profile.bg_color|default:'#141419' }};"
+                      href="{% url 'view_artwork_public' a.id %}"
+                      data-type="art"
+                      data-status="{{ a.status }}"
+                      data-title="{{ a.title|lower }}"
+                      data-sales="{{ a.sales_count|default:0 }}"
+                      data-price="{{ a.price|default:0 }}"
+                      data-updated="{{ a.updated_at|date:'c' }}">
+
+                      <div class="thumb">
+                        {% if a.get_cover_image_url %}
+                          <img
+                            src="{{ a.get_cover_image_url }}"
+                            alt="{{ a.title }}"
+                            loading="lazy"
+                            decoding="async"
+                            referrerpolicy="no-referrer"
+                          >
+                        {% else %}
+                          <div class="thumb-fallback">Нет обложки</div>
+                        {% endif %}
+
+                        {% if a.nsfw %}
+                          <span class="pill pill-danger" title="Контент 18+">NSFW</span>
+                        {% endif %}
+                      </div>
+
+                      <div class="aw-desc">
+                        <div class="aw-desc-inner">
+                          {{ a.description|default:"Без описания" }}
+                        </div>
+                      </div>
+
+                      <div class="meta">
+                        <div class="art-author" title="{{ a.owner.get_display_name|default:a.owner.username }}">
+                          {{ a.owner.get_display_name|default:a.owner.username }}
+                        </div>
+
+                        <div class="title" title="{{ a.title }}">
+                          {{ a.title }}
+                        </div>
+
+                        <div class="price">
+                          <span class="val">{{ a.price|floatformat:2 }}</span>
+                          <span class="ccy">{{ a.currency|default:"OSP" }}</span>
+                        </div>
+                      </div>
+                    </a>
+                  {% endfor %}
+                {% endif %}
+              </div>
+            </section>
+          </section>
+
+          <section
+            class="profile-tab-pane"
+            id="profile-tab-gifts"
+            role="tabpanel"
+            aria-labelledby="tab-gifts"
+            data-profile-pane="gifts"
+            hidden
+          >
+            <section class="gifts-box profile-side-card profile-tab-card">
+              <div class="profile-side-card__head">
+                <h3>Подарки</h3>
+              </div>
+
+              {% if gift_groups %}
+                <div class="profile-gifts-grid profile-gifts-grid--full">
+                  {% for group in gift_groups %}
+                    {% with tpl=group.template count=group.count tpl_id=group.template_id %}
+                      <button
+                        type="button"
+                        class="inventory-slot inventory-slot--gift"
+                        data-gift-rarity="{% if tpl %}{{ tpl.rarity|lower }}{% else %}common{% endif %}"
+                        data-gift-model="{% if tpl and tpl.model_3d_url %}{{ tpl.model_3d_url }}{% endif %}"
+                        data-gift-history-id="gift-history-public-{{ tpl_id }}"
+                      >
+                        <div class="inventory-slot__thumb inventory-slot__thumb--gift">
+                          {% if tpl and tpl.icon_url %}
+                            <img src="{{ tpl.icon_url }}" alt="{{ tpl.title }}" class="inventory-slot__img">
+                          {% else %}
+                            <span class="inventory-slot__rarity">
+                              {% if tpl %}{{ tpl.get_rarity_display }}{% else %}Подарок{% endif %}
+                            </span>
+                          {% endif %}
+                        </div>
+
+                        <div class="inventory-slot__label">
+                          {% if tpl %}{{ tpl.title }}{% else %}Подарок{% endif %}
+                        </div>
+
+                        <div class="inventory-slot__count">{{ count }}</div>
+
+                        <div class="inventory-slot__hint">
+                          {% if tpl %}{{ tpl.get_rarity_display }}{% else %}Полученный подарок{% endif %}
+                        </div>
+                      </button>
+
+                      {% with gift_history_json=gift_group_payloads_json|get_item:tpl_id %}
+                        {% if gift_history_json %}
+                          <script type="application/json" id="gift-history-public-{{ tpl_id }}">
+                            {{ gift_history_json|safe }}
+                          </script>
+                        {% endif %}
+                      {% endwith %}
+                    {% endwith %}
+                  {% endfor %}
+                </div>
+
+                {% include "partials/profile_pagination.html" with page_obj=gift_groups_page_obj page_param="gifts_page" tab_name="gifts" %}
+              {% else %}
+                <p class="profile-empty">Подарков пока нет.</p>
+              {% endif %}
+
+            </section>
+          </section>
+
+          <section
+            class="profile-tab-pane"
+            id="profile-tab-gift-send"
+            role="tabpanel"
+            aria-labelledby="tab-gift-send"
+            data-profile-pane="gift-send"
+            hidden
+          >
+              {% if request.user.is_authenticated %}
+                {% if my_gift_items %}
+                  <form method="post"
+                        action="{% url 'send_gift' visited_user.username %}"
+                        class="gift-send-panel">
+                    {% csrf_token %}
+                    <input type="hidden" name="gift_send_token" value="{{ gift_send_token }}">
+                    <input type="hidden" name="template_id" id="gift-template-id" value="{{ my_gift_items.0.template.id }}">
+
+                    <div class="gift-send-panel__hero">
+                      <div class="gift-send-panel__head">
+                        <div>
+                          <div class="gift-send-panel__eyebrow">Подарить подарок</div>
+                          <h3 class="gift-send-panel__title">Выберите подарок для {{ visited_user.username }}</h3>
+                        </div>
+
+                        <div class="gift-send-panel__stats">
+                          <span class="gift-send-stat">
+                            <span class="gift-send-stat__label">В инвентаре</span>
+                            <span class="gift-send-stat__value">{{ my_gift_items|length }}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="gift-send-picker">
+                        <div class="gift-send-selected" id="gift-selected-card">
+                          <div class="gift-send-selected__thumb" id="gift-selected-thumb">
+                            {% if my_gift_items.0.template.icon_url %}
+                              <img
+                                src="{{ my_gift_items.0.template.icon_url }}"
+                                alt="{{ my_gift_items.0.template.title }}"
+                                id="gift-selected-img"
+                              >
+                            {% else %}
+                              <span class="gift-send-selected__placeholder" id="gift-selected-placeholder">🎁</span>
+                            {% endif %}
+                          </div>
+
+                          <div class="gift-send-selected__body">
+                            <div class="gift-send-selected__label">Выбранный подарок</div>
+                            <div class="gift-send-selected__title" id="gift-selected-title">
+                              {{ my_gift_items.0.template.title }}
+                            </div>
+                            <div class="gift-send-selected__meta">
+                              <span class="gift-send-rarity rarity-{{ my_gift_items.0.template.rarity|lower }}" id="gift-selected-rarity">
+                                {{ my_gift_items.0.template.get_rarity_display }}
+                              </span>
+                              <span class="gift-send-selected__amount" id="gift-selected-amount">
+                                ×{{ my_gift_items.0.amount }}
+                              </span>
+                            </div>
+                          </div>
+
+                          <button type="button" class="gift-send-select-btn" data-open-gift-send-modal>
+                            Выбрать подарок
+                          </button>
+                        </div>
+
+                        <div class="gift-send-message">
+                          <label for="gift-message" class="gift-send-message__label">Сообщение</label>
+                          <textarea
+                            id="gift-message"
+                            name="message"
+                            rows="5"
+                            maxlength="500"
+                            placeholder="Добавьте несколько тёплых слов к подарку..."
+                          ></textarea>
+                          <p class="gift-send-message__hint">
+                            Сообщение увидит получатель вместе с подарком.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div class="gift-send-actions">
+                        <button type="submit" class="gift-send-submit">
+                          Отправить подарок
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+
+                  <div class="gift-send-modal" id="gift-send-modal" hidden>
+                    <div class="gift-send-modal__backdrop" data-close-gift-send-modal></div>
+
+                    <div class="gift-send-modal__panel">
+                      <header class="gift-send-modal__header">
+                        <div>
+                          <h4>Выберите подарок</h4>
+                          <p>Показываются подарки из вашего инвентаря.</p>
+                        </div>
+                        <button type="button" class="gift-send-modal__close" data-close-gift-send-modal>×</button>
+                      </header>
+
+                      <div class="gift-send-modal__grid">
+                        {% for item in my_gift_items %}
+                          <button
+                            type="button"
+                            class="gift-send-item{% if forloop.first %} is-selected{% endif %}"
+                            data-gift-send-item
+                            data-template-id="{{ item.template.id }}"
+                            data-title="{{ item.template.title }}"
+                            data-rarity="{{ item.template.get_rarity_display }}"
+                            data-rarity-code="{{ item.template.rarity|lower }}"
+                            data-amount="{{ item.amount }}"
+                            {% if item.template.icon_url %}
+                              data-img="{{ item.template.icon_url }}"
+                            {% endif %}
+                          >
+                            <div class="gift-send-item__thumb">
+                              {% if item.template.icon_url %}
+                                <img
+                                  src="{{ item.template.icon_url }}"
+                                  alt="{{ item.template.title }}"
+                                  loading="lazy"
+                                >
+                              {% else %}
+                                <span class="gift-send-item__placeholder">🎁</span>
+                              {% endif %}
+                            </div>
+
+                            <div class="gift-send-item__body">
+                              <div class="gift-send-item__title">{{ item.template.title }}</div>
+                              <div class="gift-send-item__meta">
+                                <span class="gift-send-rarity rarity-{{ item.template.rarity|lower }}">
+                                  {{ item.template.get_rarity_display }}
+                                </span>
+                                <span class="gift-send-item__amount">×{{ item.amount }}</span>
+                              </div>
+                            </div>
+                          </button>
+                        {% endfor %}
+                      </div>
+                    </div>
+                  </div>
+              {% else %}
+                <div class="pp-empty gift-send-empty">
+                  <div class="pp-empty-ico">🎁</div>
+                  <div class="pp-empty-title">У вас пока нет подарков для отправки</div>
+                  <p class="pp-empty-subtitle">
+                  </p>
+                </div>
+              {% endif %}
+            {% endif %}
+          </section>
+
+          <section
+            class="profile-tab-pane"
+            id="profile-tab-achievements"
+            role="tabpanel"
+            aria-labelledby="tab-achievements"
+            data-profile-pane="achievements"
+            hidden
+          >
+            {% if achievements %}
+              <div class="achievements-grid">
+                {% for ua in achievements %}
+                  <article class="achievement-card">
+                    <div class="achievement-card__icon-wrap">
+                      {% if ua.achievement.icon %}
+                        <img
+                          class="achievement-card__icon"
+                          src="{{ ua.achievement.icon_url }}"
+                          alt="{{ ua.achievement.name }}"
+                          loading="lazy"
+                        >
+                      {% endif %}
+                    </div>
+
+                    <div class="achievement-card__body">
+                      <h3 class="achievement-card__title">{{ ua.achievement.name }}</h3>
+                      <p class="achievement-card__desc">{{ ua.achievement.description }}</p>
+                    </div>
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="pp-empty">
+                <div class="pp-empty-ico">🏆</div>
+                <div class="pp-empty-title">Достижений пока нет</div>
+              </div>
+            {% endif %}
+          </section>
+        </div>
+      </section>
+      </section>
+    </div>
+  </div>
+
+
+  <div id="gift-preview-modal" class="gift-modal" hidden>
+    <div class="gift-modal-backdrop"></div>
+    <div class="gift-modal-dialog" role="dialog" aria-modal="true">
+      <button type="button" class="gift-modal-close" aria-label="Закрыть">×</button>
+
+      <div class="gift-modal-content">
+        <div class="gift-modal-splash">
+          <img id="gift-modal-splash-img" src="" alt="" hidden>
+        </div>
+        <div class="gift-modal-text">
+          <div id="gift-modal-rarity" class="gift-modal-rarity"></div>
+          <h3 id="gift-modal-title" class="gift-modal-title"></h3>
+          <p id="gift-modal-description" class="gift-modal-description"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  {% if request.user.is_authenticated and request.user != visited_user %}
+    <div class="report-modal" id="reportProfileModal" hidden>
+      <div class="report-modal__backdrop" data-close-report-modal></div>
+
+      <div class="report-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="reportProfileTitle">
+        <button type="button" class="report-modal__close" aria-label="Закрыть" data-close-report-modal>×</button>
+
+        <div class="report-modal__head">
+          <div class="report-modal__eyebrow">Модерация</div>
+          <h3 class="report-modal__title" id="reportProfileTitle">Пожаловаться на профиль</h3>
+          <p class="report-modal__subtitle">
+            Жалоба будет отправлена модерации на профиль пользователя <b>@{{ visited_user.username }}</b>.
+          </p>
+        </div>
+
+        <form method="post" action="{% url 'report_user' visited_user.username %}" class="report-form">
+          {% csrf_token %}
+
+          <div class="report-form__group">
+            <label for="report-profile-reason">Причина</label>
+            <select id="report-profile-reason" name="reason_code" class="report-input" required>
+              <option value="">Выберите причину</option>
+              <option value="SPAM">Спам</option>
+              <option value="SCAM">Мошенничество</option>
+              <option value="HARASSMENT">Оскорбления / травля</option>
+              <option value="IMPERSONATION">Выдаёт себя за другого</option>
+              <option value="COPYRIGHT">Нарушение авторских прав</option>
+              <option value="NSFW">Недопустимый 18+ контент</option>
+              <option value="PROHIBITED_CONTENT">Запрещённый контент</option>
+              <option value="MISLEADING">Обман / вводит в заблуждение</option>
+              <option value="OTHER">Другое</option>
+            </select>
+          </div>
+
+          <div class="report-form__group">
+            <label for="report-profile-message">Комментарий</label>
+            <textarea
+              id="report-profile-message"
+              name="message"
+              class="report-input report-input--textarea"
+              rows="5"
+              maxlength="1000"
+              placeholder="Кратко опишите, в чём проблема"
+            ></textarea>
+          </div>
+
+          <div class="report-form__actions">
+            <button type="button" class="btn-profile btn-profile--ghost" data-close-report-modal>
+              Отмена
+            </button>
+            <button type="submit" class="btn-profile">
+              Отправить жалобу
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+
+  {% include "partials/gift_viewer.html" %}
+  {% include "partials/profile_pagination.html" with page_obj=achievements_page_obj page_param="ach_page" tab_name="achievements" %}
+
+
+{% endblock %}
+
+
+{% block extra_js %}
+  <script src="{% static 'js/profile-public.js' %}" defer></script>
+  <script src="{% static 'js/vip-backgrounds.js' %}"></script>
+  <script src="{% static 'js/gifts-modal.js' %}" defer></script>
+  <script src="{% static 'js/report-modal.js' %}" defer></script>
+{% endblock %}

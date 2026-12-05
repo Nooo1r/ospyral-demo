@@ -1,0 +1,194 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Финансовый мониторинг{% endblock %}
+{% block page_title %}Финансовый мониторинг{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Операционный центр по транзакциям, проводкам, escrow и выводам</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <div class="admin-grid">
+        <a class="admin-card admin-card--link" href="{% url 'users_admin:admin_purchases' %}">
+          <h3 class="admin-card__title">Покупки</h3>
+          <p class="admin-card__text">Все заказы покупателей по текстам и артам.</p>
+        </a>
+
+        <a class="admin-card admin-card--link" href="{% url 'users_admin:admin_sales' %}">
+          <h3 class="admin-card__title">Продажи</h3>
+          <p class="admin-card__text">Срез по продавцам, продажам и платёжным ссылкам.</p>
+        </a>
+
+        <a class="admin-card admin-card--link" href="{% url 'users_admin:admin_ledger' %}">
+          <h3 class="admin-card__title">Проводки Ledger</h3>
+          <p class="admin-card__text">Движение средств по кошелькам и reference.</p>
+        </a>
+
+        <a class="admin-card admin-card--link" href="{% url 'users_admin:admin_transactions' %}">
+          <h3 class="admin-card__title">CryptoTransaction</h3>
+          <p class="admin-card__text">Вводы, выводы, reference и tx_hash.</p>
+        </a>
+
+        <a class="admin-card admin-card--link" href="{% url 'users_admin:withdrawals_list' %}">
+          <h3 class="admin-card__title">Выводы</h3>
+          <p class="admin-card__text">Заявки на вывод, approve/reject/cancel/sent.</p>
+        </a>
+
+        <a class="admin-card admin-card--link" href="{% url 'users_admin:disputes_list' %}">
+          <h3 class="admin-card__title">Споры и escrow</h3>
+          <p class="admin-card__text">DISPUTED escrow, release/refund и ручные решения.</p>
+        </a>
+
+        <a class="admin-card admin-card--link" href="{% url 'users_admin:admin_escrows' %}">
+          <h3 class="admin-card__title">Escrow</h3>
+          <p class="admin-card__text">HELD / RELEASED / REFUNDED / DISPUTED.</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Быстрые показатели</h3>
+      <div class="admin-kv-list">
+        <div><strong>Escrow в споре:</strong> {{ disputed_count }}</div>
+        <div><strong>Escrow в удержании:</strong> {{ held_count }}</div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Последние выводы</h3>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пользователь</th>
+              <th>Валюта</th>
+              <th>Сумма</th>
+              <th>Статус</th>
+              <th>Создан</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wr in recent_withdraws %}
+              <tr>
+                <td><a href="{% url 'users_admin:withdrawals_detail' wr.id %}">#{{ wr.id }}</a></td>
+                <td>
+                  <a href="{% url 'users_admin:user_detail' wr.user.id %}">{{ wr.user.username }}</a>
+                </td>
+                <td>{{ wr.currency }}</td>
+                <td>{{ wr.amount }}</td>
+                <td>{{ wr.status }}</td>
+                <td>{{ wr.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6">Нет данных.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Последние транзакции</h3>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пользователь</th>
+              <th>Тип</th>
+              <th>Валюта</th>
+              <th>Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in recent_txs %}
+              <tr>
+                <td>#{{ tx.id }}</td>
+                <td>
+                  {% if tx.wallet and tx.wallet.user %}
+                    <a href="{% url 'users_admin:user_detail' tx.wallet.user.id %}">{{ tx.wallet.user.username }}</a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>{{ tx.tx_type }}</td>
+                <td>{% if tx.wallet %}{{ tx.wallet.currency }}{% else %}—{% endif %}</td>
+                <td><code>{{ tx.reference }}</code></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">Нет данных.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Последние проводки</h3>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пользователь</th>
+              <th>Kind</th>
+              <th>Side</th>
+              <th>Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_ledgers %}
+              <tr>
+                <td>#{{ row.id }}</td>
+                <td>
+                  {% if row.wallet and row.wallet.user %}
+                    <a href="{% url 'users_admin:user_detail' row.wallet.user.id %}">{{ row.wallet.user.username }}</a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>{{ row.kind }}</td>
+                <td>{{ row.side }}</td>
+                <td><code>{{ row.reference }}</code></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">Нет данных.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Последние escrow</h3>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Покупатель</th>
+              <th>Продавец</th>
+              <th>Статус</th>
+              <th>Сумма</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in recent_escrows %}
+              <tr>
+                <td>#{{ e.id }}</td>
+                <td>{% if e.buyer %}<a href="{% url 'users_admin:user_detail' e.buyer.id %}">{{ e.buyer.username }}</a>{% else %}—{% endif %}</td>
+                <td>{% if e.seller %}<a href="{% url 'users_admin:user_detail' e.seller.id %}">{{ e.seller.username }}</a>{% else %}—{% endif %}</td>
+                <td>{{ e.status }}</td>
+                <td>{{ e.amount_micros }} {{ e.currency }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">Нет данных.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+{% endblock %}

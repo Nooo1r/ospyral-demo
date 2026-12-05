@@ -1,0 +1,1130 @@
+{% extends "base.html" %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Настройки" %} — Ospyral{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/user_settings.css' %}">
+
+{% endblock %}
+
+{% block content %}
+
+
+
+  <canvas id="dashboard-starfield" aria-hidden="true"></canvas>
+  <div class="dashboard-gold-haze" aria-hidden="true"></div>
+  
+  <header class="header">
+    <div class="header-logo">
+      <img class="ospyral-logo" src="{% static 'images/spyral.svg' %}"> <h4>Ospyral</h4>
+    </div>
+
+    <div class="header-actions">
+      <a class="user-profile-link" href="{% url 'edit_profile' %}">
+        <span class="user-name">{{ user.username }}</span>
+        <img
+          class="user-avatar"
+          src="{{ user.profile_image_url|default:'/static/images/placeholder.svg' }}"
+          alt="{{ user.username }}"
+          loading="lazy"
+        />
+      </a>
+    </div>
+
+    <nav class="header-links">
+      <a href="{% url 'rules_overview' %}#terms" class="header-link">{% trans "Правила" %}</a>
+      <a href="{% url 'rules_overview' %}#security" class="header-link">{% trans "Безопасность" %}</a>
+      <a href="{% url 'about_us' %}" class="header-link">{% trans "О нас" %}</a>
+    </nav>
+  </header>
+
+  <main class="settings-shell">
+    <div class="settings-layout">
+
+
+      <div class="settings-content">
+
+        <section id="partners" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">{% trans "Партнёрство и предложения" %}</h2>
+              <p class="settings-section-desc">
+                {% trans "Хотите совместный проект, интеграцию или промо? Мы открыты к интересным идеям." %}
+              </p>
+            </div>
+
+            {% if not profile.telegram_chat_id or not profile.telegram_verified_at %}
+              <p class="settings-note">
+                Для отправки партнёрской заявки сначала привяжите и подтвердите Telegram в разделе безопасности.
+              </p>
+            {% else %}
+              <p class="settings-help">
+                Заявка открывается в Telegram только для привязанного аккаунта. Данные профиля будут подставлены автоматически.
+              </p>
+
+              <form method="post" action="{% url 'settings_partner_start' %}" class="settings-form">
+                {% csrf_token %}
+                <div class="settings-form-actions">
+                  <button type="submit" class="btn btn-primary">
+                    Открыть партнёрского бота
+                  </button>
+                </div>
+              </form>
+
+              <p class="settings-help">
+                Бот: <a href="https://t.me/{{ partners_bot_username }}" target="_blank">@{{ partners_bot_username }}</a>
+              </p>
+            {% endif %}
+          </div>
+        </section>
+
+
+        <section id="lang-settings" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">{% trans "Язык интерфейса" %}</h2>
+              <p class="settings-section-desc">
+                {% trans "Выберите язык, на котором будут отображаться разделы и интерфейс платформы." %}
+              </p>
+            </div>
+
+            <form method="post" action="{% url 'settings_change_language' %}" class="settings-form">
+              {% csrf_token %}
+
+              <div class="settings-form-row">
+                <label for="id_language" class="settings-label">
+                  {% trans "Выберите язык" %}:
+                </label>
+                <select name="language" id="id_language" class="settings-select">
+                  {% for code, label in languages %}
+                    <option value="{{ code }}" {% if code == current_language %}selected{% endif %}>
+                      {{ label }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="settings-form-actions">
+                <button type="submit" class="btn btn-primary">
+                  {% trans "Сохранить" %}
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+
+        <section id="security-password" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">Смена пароля</h2>
+              <p class="settings-section-desc">
+                Рекомендуем уникальный пароль и менеджер паролей.
+              </p>
+            </div>
+
+            <div class="settings-collapsible-trigger">
+              <button
+                type="button"
+                class="btn btn-outline settings-toggle-btn"
+                data-settings-toggle="password-form-panel"
+                data-open-text="Начать смену пароля"
+                data-close-text="Скрыть форму"
+                aria-expanded="false"
+                aria-controls="password-form-panel"
+              >
+                Начать смену пароля
+              </button>
+            </div>
+
+            <div id="password-form-panel" class="settings-collapsible-panel" hidden>
+              <form method="post" action="{% url 'settings_change_password' %}" class="settings-form settings-form--stacked otp-settings-form" autocomplete="off" novalidate>
+                {% csrf_token %}
+
+                <label class="settings-label" for="id_current_password">Текущий пароль</label>
+                <input id="id_current_password" name="current_password" type="password" class="settings-input" autocomplete="current-password" required>
+
+                <label class="settings-label" for="id_new_password1">Новый пароль</label>
+                <input id="id_new_password1" name="new_password1" type="password" class="settings-input" autocomplete="new-password" required>
+
+                <label class="settings-label" for="id_new_password2">Повтор нового пароля</label>
+                <input id="id_new_password2" name="new_password2" type="password" class="settings-input" autocomplete="new-password" required>
+
+                {% if totp_enabled %}
+                  <input type="hidden" name="totp_code" value="">
+
+                  <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                    <div class="settings-label">Код 2FA</div>
+                    <div class="otp-grid">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                    </div>
+                  </div>
+                {% endif %}
+
+                <div class="settings-form-actions">
+                  <button type="submit" class="btn btn-primary">Обновить пароль</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+
+        <section id="security-email" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">Смена email</h2>
+              <p class="settings-section-desc">
+                Изменение email подтверждается через привязанный Telegram.
+              </p>
+            </div>
+
+            <p class="settings-note">
+              Текущий email:
+              <strong>{{ user.email }}</strong>
+            </p>
+
+            {% if not profile.telegram_chat_id or not profile.telegram_verified_at %}
+              <p class="settings-warning">
+                Для смены email сначала привяжите Telegram в разделе безопасности.
+              </p>
+            {% else %}
+              <div class="settings-collapsible-trigger">
+                <button
+                  type="button"
+                  class="btn btn-outline settings-toggle-btn"
+                  data-settings-toggle="email-form-panel"
+                  data-open-text="Начать смену email"
+                  data-close-text="Скрыть форму"
+                  aria-expanded="false"
+                  aria-controls="email-form-panel"
+                >
+                  Начать смену email
+                </button>
+              </div>
+
+              <div id="email-form-panel" class="settings-collapsible-panel" hidden>
+                <form method="post" action="{% url 'settings_email_change_begin' %}" class="settings-form settings-form--stacked otp-settings-form" autocomplete="off" novalidate>
+                  {% csrf_token %}
+
+                  <label class="settings-label" for="id_new_email">Новый email</label>
+                  <input
+                    id="id_new_email"
+                    name="new_email"
+                    type="email"
+                    class="settings-input"
+                    autocomplete="email"
+                    required
+                  >
+
+                  <label class="settings-label" for="id_confirm_password_email_change">Пароль</label>
+                  <input
+                    name="confirm_password"
+                    type="password"
+                    class="settings-input"
+                    autocomplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    required
+                  >
+
+                  {% if totp_enabled %}
+                    <input type="hidden" name="totp_code" value="">
+
+                    <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                      <div class="settings-label">Код 2FA</div>
+                      <div class="otp-grid">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      </div>
+                    </div>
+                  {% endif %}
+
+                  <div class="settings-form-actions">
+                    <button type="submit" class="btn btn-primary">Запросить смену email</button>
+                  </div>
+                </form>
+
+                <p class="settings-help">
+                  После отправки запроса подтверждение придёт в привязанный Telegram.
+                </p>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+
+        <section id="security-2fa" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">2FA (Authenticator)</h2>
+              <p class="settings-section-desc">Дополнительная защита важных действий.</p>
+            </div>
+
+            {% if totp_enabled %}
+              <p class="settings-note"><strong>2FA включён.</strong></p>
+
+              <div class="settings-collapsible-trigger">
+                <button
+                  type="button"
+                  class="btn btn-outline settings-toggle-btn"
+                  data-settings-toggle="totp-disable-panel"
+                  data-open-text="Начать отключение 2FA"
+                  data-close-text="Скрыть форму"
+                  aria-expanded="false"
+                  aria-controls="totp-disable-panel"
+                >
+                  Начать отключение 2FA
+                </button>
+              </div>
+
+              <div id="totp-disable-panel" class="settings-collapsible-panel" hidden>
+                <form method="post" action="{% url 'settings_totp_disable' %}" class="settings-form settings-form--stacked otp-settings-form" autocomplete="off" novalidate>
+                  {% csrf_token %}
+
+                  <label class="settings-label">Пароль</label>
+                  <input
+                    name="confirm_password"
+                    type="password"
+                    class="settings-input"
+                    autocomplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    required
+                  >
+                  <input type="hidden" name="totp_code" value="">
+
+                  <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                    <div class="settings-label">Код 2FA</div>
+                    <div class="otp-grid">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                    </div>
+                  </div>
+
+                  <div class="settings-form-actions">
+                    <button type="submit" class="btn btn-danger">Отключить 2FA</button>
+                  </div>
+                </form>
+              </div>
+
+            {% else %}
+              <p class="settings-note">2FA выключен.</p>
+
+              <form method="post" action="{% url 'settings_totp_begin' %}" class="settings-form settings-form--stacked" autocomplete="off">
+                {% csrf_token %}
+
+                <label class="settings-label">Пароль</label>
+                <input
+                  name="confirm_password"
+                  type="password"
+                  class="settings-input"
+                  autocomplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  required
+                >
+                <div class="settings-form-actions">
+                  <button type="submit" class="btn btn-primary">Создать ключ 2FA</button>
+                </div>
+              </form>
+
+              {% if totp_pending_secret %}
+                <div class="settings-warning settings-box">
+                  <strong>Секрет 2FA:</strong>
+
+                  <button
+                    type="button"
+                    class="settings-code settings-code--copy"
+                    data-copy-text="{{ totp_pending_secret }}"
+                    data-copied-text="Секрет скопирован"
+                    data-copied-title="Секрет 2FA скопирован"
+                    title="Нажмите, чтобы скопировать секрет 2FA"
+                    aria-label="Скопировать секрет 2FA"
+                  >
+                    {{ totp_pending_secret }}
+                  </button>
+
+                  <p class="settings-help">
+                    Нажмите на секрет, чтобы скопировать его. Затем добавьте его в Google Authenticator вручную как ключ TOTP.
+                  </p>
+
+                  <form method="post" action="{% url 'settings_totp_confirm' %}" class="settings-form settings-form--stacked" autocomplete="off">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="totp_code" value="">
+
+                    <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                      <div class="field-label">Код из приложения</div>
+                      <div class="otp-grid">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      </div>
+                    </div>
+
+                    <div class="settings-form-actions">
+                      <button type="submit" class="btn btn-primary">Подтвердить и включить</button>
+                    </div>
+                  </form>
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </section>
+
+
+        <section id="security-recovery-phrase" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">12 секретных слов</h2>
+              <p class="settings-section-desc">
+                Резервный способ восстановления доступа. Храните слова офлайн, отдельно от паролей и почты.
+              </p>
+            </div>
+
+            {% if recovery_phrase_exists %}
+              <p class="settings-note">
+                <strong>Секретные слова настроены.</strong>
+              </p>
+
+              {% if recovery_phrase_created_at %}
+                <p class="settings-help">
+                  Созданы: {{ recovery_phrase_created_at|date:"d.m.Y H:i" }}
+                  {% if recovery_phrase_rotated_at %}
+                    <br>Последнее обновление: {{ recovery_phrase_rotated_at|date:"d.m.Y H:i" }}
+                  {% endif %}
+                </p>
+              {% endif %}
+
+              {% if recovery_phrase_once %}
+                <div class="settings-warning settings-box settings-recovery-box" id="recovery-words-box">
+                  <div class="settings-recovery-head">
+                    <div>
+                      <strong>Ваши 12 секретных слов</strong>
+                      <p class="settings-help settings-recovery-head-help">
+                        Сохраните их сейчас. После обновления страницы они исчезнут из интерфейса.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="btn btn-outline settings-recovery-copy-btn"
+                      data-copy-recovery-words
+                    >
+                      Скопировать все слова
+                    </button>
+                  </div>
+
+                  <div
+                    class="settings-recovery-grid"
+                    id="recovery-words-grid"
+                    data-recovery-words="{{ recovery_phrase_once }}"
+                  >
+                    {% for word in recovery_phrase_once.split %}
+                      <button
+                        type="button"
+                        class="settings-recovery-word"
+                        data-recovery-word
+                        data-word-index="{{ forloop.counter }}"
+                        data-word="{{ word }}"
+                        title="Нажмите, чтобы скопировать всю фразу"
+                        aria-label="Слово {{ forloop.counter }}: {{ word }}"
+                      >
+                        <span class="settings-recovery-word-index">{{ forloop.counter }}</span>
+                        <span class="settings-recovery-word-text">{{ word }}</span>
+                      </button>
+                    {% endfor %}
+                  </div>
+
+                  <p class="settings-help settings-recovery-copy-note" id="recovery-copy-note" hidden>
+                    Все 12 слов скопированы в правильном порядке.
+                  </p>
+                </div>
+              {% endif %}
+
+              {% if recovery_show_pending %}
+                <div class="settings-warning settings-box" style="margin-top:14px;">
+                  <strong>Подтверждение просмотра пройдено.</strong>
+                  <p class="settings-help" style="margin-top:8px;">
+                    Введите ключ аутентификации, чтобы показать слова один раз.
+                  </p>
+
+                  <form method="post" action="{% url 'recovery_phrase_show' %}" class="settings-form settings-form--stacked" autocomplete="off" novalidate>
+                    {% csrf_token %}
+
+                    <label class="settings-label">Ключ аутентификации</label>
+                    <input
+                      name="auth_key"
+                      type="password"
+                      class="settings-input"
+                      autocomplete="new-password"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                      required
+                    >
+
+                    <div class="settings-form-actions">
+                      <button type="submit" class="btn btn-primary">Показать слова</button>
+                    </div>
+                  </form>
+                </div>
+              {% else %}
+                <div class="settings-collapsible-trigger">
+                  <button
+                    type="button"
+                    class="btn btn-outline settings-toggle-btn"
+                    data-settings-toggle="recovery-show-panel"
+                    data-open-text="Начать просмотр секретных слов"
+                    data-close-text="Скрыть форму"
+                    aria-expanded="false"
+                    aria-controls="recovery-show-panel"
+                  >
+                    Начать просмотр секретных слов
+                  </button>
+                </div>
+
+                <div id="recovery-show-panel" class="settings-collapsible-panel" hidden>
+                  <form method="post" action="{% url 'recovery_phrase_show' %}" class="settings-form settings-form--stacked otp-settings-form" autocomplete="off" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="begin">
+
+                    <label class="settings-label">Пароль</label>
+                    <input
+                      name="confirm_password"
+                      type="password"
+                      class="settings-input"
+                      autocomplete="off"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                      required
+                    >
+
+                    {% if totp_enabled %}
+                      <input type="hidden" name="totp_code" value="">
+                      <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                        <div class="settings-label">Код 2FA</div>
+                        <div class="otp-grid">
+                          <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                          <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                          <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                          <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                          <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                          <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        </div>
+                      </div>
+                    {% endif %}
+
+                    <div class="settings-form-actions">
+                      <button type="submit" class="btn btn-primary">Подтвердить просмотр</button>
+                    </div>
+                  </form>
+                </div>
+              {% endif %}
+
+            {% else %}
+              <p class="settings-note">
+                Секретные слова ещё не настроены.
+              </p>
+
+              {% if recovery_phrase_once %}
+                <div class="settings-warning settings-box settings-recovery-box" id="recovery-words-box">
+                  <div class="settings-recovery-head">
+                    <div>
+                      <strong>Ваши 12 секретных слов</strong>
+                      <p class="settings-help settings-recovery-head-help">
+                        Сохраните их сейчас. После обновления страницы они исчезнут из интерфейса.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="btn btn-outline settings-recovery-copy-btn"
+                      data-copy-recovery-words
+                    >
+                      Скопировать все слова
+                    </button>
+                  </div>
+
+                  <div
+                    class="settings-recovery-grid"
+                    id="recovery-words-grid"
+                    data-recovery-words="{{ recovery_phrase_once }}"
+                  >
+                    {% for word in recovery_phrase_once.split %}
+                      <button
+                        type="button"
+                        class="settings-recovery-word"
+                        data-recovery-word
+                        data-word-index="{{ forloop.counter }}"
+                        data-word="{{ word }}"
+                        title="Нажмите, чтобы скопировать всю фразу"
+                        aria-label="Слово {{ forloop.counter }}: {{ word }}"
+                      >
+                        <span class="settings-recovery-word-index">{{ forloop.counter }}</span>
+                        <span class="settings-recovery-word-text">{{ word }}</span>
+                      </button>
+                    {% endfor %}
+                  </div>
+
+                  <p class="settings-help settings-recovery-copy-note" id="recovery-copy-note" hidden>
+                    Все 12 слов скопированы в правильном порядке.
+                  </p>
+                </div>
+              {% endif %}
+
+              <div class="settings-collapsible-trigger">
+                <button
+                  type="button"
+                  class="btn btn-outline settings-toggle-btn"
+                  data-settings-toggle="recovery-create-panel"
+                  data-open-text="Создать секретные слова"
+                  data-close-text="Скрыть форму"
+                  aria-expanded="false"
+                  aria-controls="recovery-create-panel"
+                >
+                  Создать секретные слова
+                </button>
+              </div>
+
+              <div id="recovery-create-panel" class="settings-collapsible-panel" hidden>
+                <form method="post" action="{% url 'recovery_phrase_setup' %}" class="settings-form settings-form--stacked otp-settings-form" autocomplete="off" novalidate>
+                  {% csrf_token %}
+
+                  <label class="settings-label">Пароль</label>
+                  <input
+                    name="confirm_password"
+                    type="password"
+                    class="settings-input"
+                    autocomplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    required
+                  >
+                  <label class="settings-label">Ключ аутентификации</label>
+                  <input
+                    name="auth_key"
+                    type="password"
+                    class="settings-input"
+                    autocomplete="new-password"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    required
+                  >
+
+                  <p class="settings-help">
+                    Этот ключ нужен, чтобы позже показать слова в настройках. Он не должен совпадать с паролем аккаунта.
+                  </p>
+
+                  {% if totp_enabled %}
+                    <input type="hidden" name="totp_code" value="">
+                    <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                      <div class="settings-label">Код 2FA</div>
+                      <div class="otp-grid">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      </div>
+                    </div>
+                  {% endif %}
+
+                  <div class="settings-form-actions">
+                    <button type="submit" class="btn btn-primary">Создать слова</button>
+                  </div>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <section id="security-telegram" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">Telegram</h2>
+              <p class="settings-section-desc">Привязка нужна для второго кода при сбросе пароля и уведомлений.</p>
+            </div>
+
+            {% if profile.telegram_chat_id %}
+              <p class="settings-note">
+                Привязан:
+                <strong>
+                  {% if profile.telegram_username %}
+                    @{{ profile.telegram_username }}
+                  {% else %}
+                    (без username)
+                  {% endif %}
+                </strong>
+              </p>
+
+              <div class="settings-collapsible-trigger">
+                <button
+                  type="button"
+                  class="btn btn-outline settings-toggle-btn"
+                  data-settings-toggle="telegram-unlink-panel"
+                  data-open-text="Начать отвязку Telegram"
+                  data-close-text="Скрыть форму"
+                  aria-expanded="false"
+                  aria-controls="telegram-unlink-panel"
+                >
+                  Начать отвязку Telegram
+                </button>
+              </div>
+
+              <div id="telegram-unlink-panel" class="settings-collapsible-panel" hidden>
+                <form method="post" action="{% url 'settings_tg_unlink' %}" class="settings-form settings-form--stacked otp-settings-form" autocomplete="off" novalidate>
+                  {% csrf_token %}
+
+                  <label class="settings-label">Пароль</label>
+                  <input
+                    name="confirm_password"
+                    type="password"
+                    class="settings-input"
+                    autocomplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    required
+                  >
+                  {% if totp_enabled %}
+                    <input type="hidden" name="totp_code" value="">
+
+                    <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                      <div class="field-label">Код 2FA</div>
+                      <div class="otp-grid">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      </div>
+                    </div>
+                  {% endif %}
+
+                  <div class="settings-form-actions">
+                    <button type="submit" class="btn btn-danger">Отвязать Telegram</button>
+                  </div>
+                </form>
+              </div>
+
+            {% else %}
+              <p class="settings-note">Telegram не привязан.</p>
+
+              <form method="post" action="{% url 'settings_tg_link_start' %}" class="settings-form settings-form--stacked" autocomplete="off">
+                {% csrf_token %}
+
+                <label class="settings-label">Пароль</label>
+                <input
+                  name="confirm_password"
+                  type="password"
+                  class="settings-input"
+                  autocomplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  required
+                >
+                <div class="settings-form-actions">
+                  <button type="submit" class="btn btn-primary">Создать токен привязки</button>
+                </div>
+              </form>
+
+              {% if tg_link_token_once %}
+                <div class="settings-warning settings-box">
+                  <strong>Токен привязки:</strong>
+
+                  <button
+                    type="button"
+                    class="settings-code settings-code--copy"
+                    data-copy-text="{{ tg_link_token_once }}"
+                    title="Нажмите, чтобы скопировать токен"
+                    aria-label="Скопировать токен привязки"
+                  >
+                    {{ tg_link_token_once }}
+                  </button>
+
+                  <div class="settings-form-actions" style="margin-top: 12px;">
+                    <a
+                      href="https://t.me/{{ link_bot_username }}?start=link_{{ tg_link_token_once }}"
+                      target="_blank"
+                      rel="noopener"
+                      class="btn btn-primary"
+                    >
+                      Открыть Telegram-бота
+                    </a>
+                  </div>
+
+                  <p class="settings-help">
+                    Нажмите на кнопку выше — бот откроется уже с готовой ссылкой привязки.
+                  </p>
+
+                  <p class="settings-help">
+                    Если deep-link не сработает, можно открыть
+                    <a href="https://t.me/{{ link_bot_username }}" target="_blank" rel="noopener">
+                      @{{ link_bot_username }}
+                    </a>
+                    и вручную отправить:
+                    <code class="settings-inline-code">/link {{ tg_link_token_once }}</code>
+                  </p>
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </section>
+
+        <section id="security-sessions" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">Активные сессии</h2>
+              <p class="settings-section-desc">Завершайте доступ на других устройствах.</p>
+            </div>
+
+            <form method="post" action="{% url 'settings_revoke_all_sessions' %}" style="margin-bottom:12px;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger">Завершить все другие сессии</button>
+            </form>
+
+            <div class="settings-list">
+              {% for s in sessions %}
+                <div class="settings-list-item settings-panel">
+                  <div>
+                    <div class="settings-strong">
+                      {% if s.session_key == current_session_key %}
+                        Текущая сессия
+                      {% else %}
+                        Активная сессия
+                      {% endif %}
+                    </div>
+                    <div class="settings-help">
+                      IP: {{ s.ip|default:"—" }} • Device: {{ s.device_id|default:"—" }}<br>
+                      Последняя активность: {{ s.last_seen|date:"d.m.Y H:i" }}
+                    </div>
+                  </div>
+
+                  {% if s.session_key != current_session_key %}
+                    <form method="post" action="{% url 'settings_revoke_session' %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="session_id" value="{{ s.id }}">
+                      <button type="submit" class="btn btn-outline">Завершить</button>
+                    </form>
+                  {% endif %}
+                </div>
+              {% empty %}
+                <p class="settings-note">Активные сессии не найдены.</p>
+              {% endfor %}
+            </div>
+
+            {% if has_more_sessions %}
+              <p class="settings-help" style="margin-top: 12px;">
+                Показаны последние 8 активных сессий.
+              </p>
+            {% endif %}
+          </div>
+        </section>
+
+        <section id="security-logs" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">Логи безопасности</h2>
+              <p class="settings-section-desc">
+                История важных действий по аккаунту.
+                {% if not showing_all_security_logs %}
+                  Показаны последние 8 записей.
+                {% endif %}
+              </p>
+            </div>
+
+            <div class="settings-list">
+              {% for e in security_events %}
+                <div class="settings-list-item settings-panel">
+                  <div class="settings-strong">{{ e.title }}</div>
+
+                  <div class="settings-help">
+                    {{ e.created_at|date:"d.m.Y H:i" }} • IP: {{ e.ip|default:"—" }}
+                  </div>
+
+                  {% if e.description %}
+                    <div class="settings-help" style="margin-top: 8px;">
+                      {{ e.description }}
+                    </div>
+                  {% endif %}
+                </div>
+              {% empty %}
+                <p class="settings-note">Событий пока нет.</p>
+              {% endfor %}
+            </div>
+
+            {% if has_more_security_events %}
+              <div class="settings-form-actions" style="margin-top: 14px;">
+                <a href="{% url 'settings_security_logs' %}" class="btn btn-outline">
+                  Посмотреть все логи
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <section id="support" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">{% trans "Поддержка" %}</h2>
+              <p class="settings-section-desc">
+                {% trans "Если что-то идёт не так — напишите нам. Чем больше деталей, тем быстрее мы решим вопрос." %}
+              </p>
+            </div>
+
+            <p>{% trans "Обращайтесь в поддержку в случаях:" %}</p>
+            <ul class="settings-list">
+              <li>{% trans "Нарушение ваших авторских прав." %}</li>
+              <li>{% trans "Технические ошибки или сбои в работе платформы." %}</li>
+              <li>{% trans "Оскорбительное поведение, злоупотребления, мошенничество." %}</li>
+            </ul>
+
+            <p>{% trans "Каналы связи:" %}</p>
+            <ul class="settings-list">
+              <li>Email: <a href="mailto:support@ospyral.com">support@ospyral.com</a></li>
+            </ul>
+
+            {% if not profile.telegram_chat_id or not profile.telegram_verified_at %}
+              <p class="settings-warning">
+                Для обращения в Telegram-поддержку сначала привяжите и подтвердите Telegram в разделе безопасности.
+              </p>
+            {% else %}
+              <p class="settings-help">
+                Поддержка доступна в Telegram для привязанного аккаунта.
+              </p>
+
+              <div class="settings-form-actions">
+                <a
+                  href="https://t.me/{{ support_bot_username }}"
+                  target="_blank"
+                  rel="noopener"
+                  class="btn btn-primary"
+                >
+                  Открыть Telegram-бота
+                </a>
+              </div>
+
+              <p class="settings-help">
+                Бот: <a href="https://t.me/{{ support_bot_username }}" target="_blank" rel="noopener">@{{ support_bot_username }}</a>
+              </p>
+
+              <p class="settings-help">
+                После открытия бота нажмите <code class="settings-inline-code">/start</code> и создайте обращение через меню.
+              </p>
+            {% endif %}
+
+            <p class="settings-help">
+              {% trans "Пожалуйста, указывайте ссылки на продукты, ники пользователей, скриншоты и любые детали, которые помогут быстрее разобраться в ситуации." %}
+            </p>
+          </div>
+        </section>
+
+
+        <section id="nsfw-settings" class="settings-section">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">{% trans "NSFW-контент (18+)" %}</h2>
+              <p class="settings-section-desc">
+                {% trans "Управляйте показом материалов 18+. Вы всегда можете отключить их отображение." %}
+              </p>
+            </div>
+
+            <p class="settings-note">
+              {% blocktrans %}
+              NSFW-контент может включать эротические, откровенные или иные материалы 18+.
+              По умолчанию он скрыт. Включая отображение, вы подтверждаете, что вам исполнилось 18 лет
+              и вы несёте личную ответственность за просмотр такого контента.
+              {% endblocktrans %}
+            </p>
+
+            <form method="post" action="{% url 'settings_update_nsfw' %}" class="settings-form settings-form--vertical">
+              {% csrf_token %}
+
+              <label class="settings-checkbox">
+                <input type="checkbox" name="show_nsfw" {% if profile.show_nsfw %}checked{% endif %}>
+                <span>{% trans "Показывать NSFW-контент в каталоге и поиске" %}</span>
+              </label>
+
+              <label class="settings-checkbox">
+                <input
+                  type="checkbox"
+                  name="confirm_adult"
+                  {% if profile.nsfw_age_confirmed %}checked disabled{% endif %}
+                >
+                <span>
+                  {% trans "Мне уже исполнилось 18 лет, и я несу полную ответственность за просмотр контента 18+." %}
+                </span>
+              </label>
+
+              {% if profile.nsfw_age_confirmed and profile.nsfw_confirmed_at %}
+                <p class="settings-help">
+                  {% trans "Возраст 18+ был подтверждён" %}:
+                  {{ profile.nsfw_confirmed_at|date:"d.m.Y H:i" }}.
+                </p>
+              {% endif %}
+
+              <div class="settings-form-actions">
+                <button type="submit" class="btn btn-primary">
+                  {% trans "Сохранить NSFW-настройки" %}
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section id="delete-account" class="settings-section">
+          <div class="settings-card settings-card--danger">
+            <div class="settings-card-header">
+              <h2 class="settings-section-title">{% trans "Удаление аккаунта" %}</h2>
+              <p class="settings-section-desc">
+                {% trans "Финальный шаг. Мы добавили задержку и подтверждение по коду, чтобы защитить вас от случайных действий." %}
+              </p>
+            </div>
+
+            {% if pending_deletion %}
+              <p class="settings-warning">
+                {% trans "Вы уже запросили удаление аккаунта." %}<br>
+                {% trans "Плановая дата окончательного удаления" %}:
+                {% if profile.deletion_scheduled_at %}
+                  {{ profile.deletion_scheduled_at|date:"d.m.Y H:i" }}
+                {% else %}
+                  {% trans "через 7 дней" %}
+                {% endif %}.
+                <br>
+                {% trans "До наступления этой даты вы можете связаться с поддержкой и запросить восстановление." %}
+              </p>
+
+              <p class="settings-note">
+                {% trans "На ваш email" %} ({{ masked_email }})
+                {% trans "отправлен код подтверждения удаления. Введите его ниже, чтобы завершить деактивацию аккаунта." %}
+              </p>
+
+              <form method="post" action="{% url 'settings_confirm_deletion' %}" class="settings-form settings-form--stacked">
+                {% csrf_token %}
+
+                <input type="hidden" name="delete_code" value="">
+
+                <div class="field otp-wrap settings-otp-wrap" data-otp-target="delete_code">
+                  <div class="field-label">{% trans "Код из письма" %}</div>
+                  <div class="otp-grid">
+                    <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                    <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                    <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                    <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                    <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                    <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                  </div>
+                </div>
+
+                <div class="settings-form-actions">
+                  <button type="submit" class="btn btn-danger">
+                    {% trans "Подтвердить удаление аккаунта" %}
+                  </button>
+                </div>
+              </form>
+            {% else %}
+              <p class="settings-warning">
+                {% trans "После удаления аккаунта:" %}
+              </p>
+              <ul class="settings-list">
+                <li>{% trans "Ваш профиль будет деактивирован и скрыт с платформы." %}</li>
+                <li>{% trans "Все ваши продукты будут сняты с продажи и перестанут отображаться в каталоге." %}</li>
+                <li>{% trans "Продукты, которые уже купили другие пользователи, останутся доступны в их библиотеках." %}</li>
+                <li>{% trans "В течение 7 дней после подтверждения вы сможете запросить восстановление через поддержку, пока данные окончательно не удалены." %}</li>
+              </ul>
+
+              <p class="settings-note">
+                {% trans "Мы отправим код подтверждения на ваш email" %} ({{ masked_email }}).
+                {% trans "Без ввода этого кода аккаунт не будет удалён." %}
+              </p>
+
+              <div class="settings-collapsible-trigger">
+                <button
+                  type="button"
+                  class="btn btn-outline settings-toggle-btn"
+                  data-settings-toggle="delete-account-panel"
+                  data-open-text="Начать удаление аккаунта"
+                  data-close-text="Скрыть форму"
+                  aria-expanded="false"
+                  aria-controls="delete-account-panel"
+                >
+                  Начать удаление аккаунта
+                </button>
+              </div>
+
+              <div id="delete-account-panel" class="settings-collapsible-panel" hidden>
+                <form method="post" action="{% url 'settings_request_deletion' %}" class="settings-form settings-form--stacked otp-settings-form" autocomplete="off" novalidate>
+                  {% csrf_token %}
+
+                  <label class="settings-label">Пароль</label>
+                  <input
+                    name="confirm_password"
+                    type="password"
+                    class="settings-input"
+                    autocomplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    required
+                  >
+
+                  {% if totp_enabled %}
+                    <input type="hidden" name="totp_code" value="">
+
+                    <div class="field otp-wrap settings-otp-wrap" data-otp-target="totp_code">
+                      <div class="field-label">Код 2FA</div>
+                      <div class="otp-grid">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                        <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+                      </div>
+                    </div>
+                  {% endif %}
+
+                  <div class="settings-form-actions">
+                    <button type="submit" class="btn btn-danger">
+                      {% trans "Запросить удаление аккаунта" %}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <a href="{% url 'dashboard' %}" class="fab-back" aria-label="{% trans 'Назад' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M10.5 19a1 1 0 0 1-.7-.29l-6-6a1 1 0 0 1 0-1.42l6-6a1 1 0 1 1 1.4 1.42L7.91 11H20a1 1 0 1 1 0 2H7.91l3.29 3.29A1 1 0 0 1 10.5 19Z"/>
+    </svg>
+  </a>
+
+  <script src="{% static 'js/dashboard_bg.js' %}"></script>
+  <script src="{% static 'js/user_settings.js' %}"></script>
+  <script defer src="{% static 'js/user_settings_totp.js' %}"></script>
+{% endblock %}

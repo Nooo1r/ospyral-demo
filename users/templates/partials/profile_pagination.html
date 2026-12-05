@@ -1,0 +1,44 @@
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+  <nav class="profile-pagination" aria-label="Пагинация">
+    <div class="profile-pagination__info">
+      Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+    </div>
+
+    <div class="profile-pagination__controls">
+      {% if page_obj.has_previous %}
+        <a class="profile-pagination__btn"
+           href="?tab={{ tab_name }}&{{ page_param }}=1">
+          Первая
+        </a>
+        <a class="profile-pagination__btn"
+           href="?tab={{ tab_name }}&{{ page_param }}={{ page_obj.previous_page_number }}">
+          Назад
+        </a>
+      {% endif %}
+
+      <div class="profile-pagination__pages">
+        {% for num in page_obj.paginator.page_range %}
+          {% if num == page_obj.number %}
+            <span class="profile-pagination__page is-current">{{ num }}</span>
+          {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+            <a class="profile-pagination__page"
+               href="?tab={{ tab_name }}&{{ page_param }}={{ num }}">
+              {{ num }}
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      {% if page_obj.has_next %}
+        <a class="profile-pagination__btn"
+           href="?tab={{ tab_name }}&{{ page_param }}={{ page_obj.next_page_number }}">
+          Вперёд
+        </a>
+        <a class="profile-pagination__btn"
+           href="?tab={{ tab_name }}&{{ page_param }}={{ page_obj.paginator.num_pages }}">
+          Последняя
+        </a>
+      {% endif %}
+    </div>
+  </nav>
+{% endif %}

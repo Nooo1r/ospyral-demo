@@ -1,0 +1,199 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+{% block title %}История операций · Ospyral{% endblock %}
+{% block body_class %}wallets-page ledger-page{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell ledger-shell">
+  <div class="wallets-layout ledger-layout">
+
+    <header class="wallets-hero glass-panel ledger-hero">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Финансовый журнал</p>
+          <h1 class="wallets-hero__title">История операций</h1>
+          <p class="wallets-hero__subtitle">
+            Все пополнения, списания, покупки, выводы и движения по балансу в одном журнале.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__stats">
+        <div class="wallets-stat wallets-stat--accent">
+          <span class="wallets-stat__label">На странице</span>
+          <strong class="wallets-stat__value">{{ page_obj.object_list|length }}</strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Страница</span>
+          <strong class="wallets-stat__value">{{ page_obj.number }}</strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Всего страниц</span>
+          <strong class="wallets-stat__value">{{ page_obj.paginator.num_pages }}</strong>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'wallets' %}" class="wallets-btn wallets-btn--gold">К кошелькам</a>
+          <a class="wallets-btn wallets-btn--dark" href="?{% if qs_base %}{{ qs_base }}&{% endif %}export=csv">Скачать CSV</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full">
+      <section class="wallet-grid-section">
+        <div class="section-head">
+          <h2 class="section-title">Фильтры</h2>
+          <p class="section-subtitle">
+            Быстрый поиск по reference, tx hash, типу операции, стороне, валюте и диапазону дат.
+          </p>
+        </div>
+
+        <form method="get" class="ledger-filters glass-panel">
+          <div class="ledger-filters__grid">
+            <div class="ledger-filter ledger-filter--search">
+              <label class="label" for="ledger-q">Поиск</label>
+              <input id="ledger-q" name="q" value="{{ q }}" placeholder="Поиск по reference / tx hash" class="input">
+            </div>
+
+            <div class="ledger-filter">
+              <label class="label" for="ledger-kind">Тип операции</label>
+              <select id="ledger-kind" name="kind" class="select">
+                <option value="">Все типы</option>
+                {% for k, label in kinds %}
+                  <option value="{{ k }}" {% if kind == k %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="ledger-filter">
+              <label class="label" for="ledger-side">Сторона</label>
+              <select id="ledger-side" name="side" class="select">
+                <option value="">Любая</option>
+                {% for s, label in sides %}
+                  <option value="{{ s }}" {% if side == s %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="ledger-filter">
+              <label class="label" for="ledger-currency">Валюта</label>
+              <select id="ledger-currency" name="currency" class="select">
+                <option value="">Любая</option>
+                {% for c, label in currencies %}
+                  <option value="{{ c }}" {% if currency == c %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="ledger-filter">
+              <label class="label" for="ledger-from">От даты</label>
+              <input id="ledger-from" type="date" name="from" value="{{ from }}" class="input">
+            </div>
+
+            <div class="ledger-filter">
+              <label class="label" for="ledger-to">До даты</label>
+              <input id="ledger-to" type="date" name="to" value="{{ to }}" class="input">
+            </div>
+          </div>
+
+          <div class="ledger-filters__actions">
+            <button class="btn primary" type="submit">Применить</button>
+            <a class="btn" href="{% url 'ledger_history' %}">Сбросить</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="wallet-grid-section">
+        <div class="section-head">
+          <h2 class="section-title">Операции</h2>
+          <p class="section-subtitle">
+            Журнал записей по вашему балансу и связанным транзакциям.
+          </p>
+        </div>
+
+        <div class="glass-panel wallets-panel ledger-table-panel">
+          <div class="table-responsive">
+            <table class="table ledger-table">
+              <thead>
+                <tr>
+                  <th>Дата</th>
+                  <th>Тип</th>
+                  <th>Сторона</th>
+                  <th>Валюта</th>
+                  <th>Сумма</th>
+                  <th>Reference</th>
+                  <th>Tx Hash</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rec in page_obj.object_list %}
+                  <tr>
+                    <td>{{ rec.created_at|date:"d.m.Y H:i" }}</td>
+                    <td><span class="ledger-chip">{{ rec.kind }}</span></td>
+                    <td><span class="ledger-chip ledger-chip--soft">{{ rec.side }}</span></td>
+                    <td>{{ rec.currency }}</td>
+                    <td><strong class="ledger-amount">{{ rec.amount_micros }}</strong></td>
+                    <td>
+                      {% if rec.reference %}
+                        <div class="ledger-code-row">
+                          <code id="ref-{{ forloop.counter }}">{{ rec.reference }}</code>
+                          <button class="btn copy" data-copy="#ref-{{ forloop.counter }}" type="button">Копировать</button>
+                        </div>
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if rec.external_tx_hash %}
+                        <div class="ledger-code-row">
+                          <code id="tx-{{ forloop.counter }}">{{ rec.external_tx_hash }}</code>
+                          <button class="btn copy" data-copy="#tx-{{ forloop.counter }}" type="button">Копировать</button>
+                        </div>
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="7" class="subnote">Записей пока нет.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+          <nav class="ledger-pager" aria-label="Навигация по страницам">
+            {% if page_obj.has_previous %}
+              <a class="page-link" href="?{% if qs_base %}{{ qs_base }}&{% endif %}page={{ page_obj.previous_page_number }}">Назад</a>
+            {% else %}
+              <span class="page-link is-disabled" aria-disabled="true">Назад</span>
+            {% endif %}
+
+            <span class="subnote">Стр. {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+
+            {% if page_obj.has_next %}
+              <a class="page-link" href="?{% if qs_base %}{{ qs_base }}&{% endif %}page={{ page_obj.next_page_number }}">Вперёд</a>
+            {% else %}
+              <span class="page-link is-disabled" aria-disabled="true">Вперёд</span>
+            {% endif %}
+          </nav>
+        {% endif %}
+      </section>
+    </main>
+
+  </div>
+</div>
+
+<script src="{% static 'js/ledger_history.js' %}" defer></script>
+{% endblock %}

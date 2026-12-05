@@ -1,0 +1,112 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Центр поддержки — Ospyral</title>
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body class="auth-body support-page">
+
+  <a class="auth-back" href="{% url 'home' %}" aria-label="На главную">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="auth-back__icon">
+      <path d="M14 7l-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </a>
+
+  <div class="bg-wrap" aria-hidden="true">
+    <canvas id="field"></canvas>
+    <canvas id="links"></canvas>
+    <div class="aurora"></div>
+  </div>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2 class="auth-title">Центр поддержки Ospyral</h2>
+
+      <p class="auth-subtitle">
+        Мы готовы помочь вам с вопросами по аккаунту, платежам и продуктам.
+      </p>
+
+      <div class="support-grid">
+
+
+        <div class="support-card">
+          <div class="support-top">
+            <div class="support-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 6h16v12H4V6Z" stroke="currentColor" stroke-width="2" />
+                <path d="M4 7l8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="support-title">Email поддержка</div>
+              <div class="support-note">Для пользователей без доступа к аккаунту или привязанному Telegram, а также для сложных обращений.</div>
+            </div>
+          </div>
+
+          <div class="support-actions">
+            <a class="support-btn primary" href="mailto:{{ support_email|default:'support@ospyral.com' }}?subject=Ospyral%20Support">
+              Написать на Email
+            </a>
+            <button class="support-btn" type="button" data-copy-text="{{ support_email|default:'support@ospyral.com' }}">
+              Копировать Email
+            </button>
+          </div>
+
+          <div class="support-meta">
+            Используйте этот канал, если ваш Telegram уже привязан к аккаунту Ospyral. Если доступа к аккаунту или привязанному Telegram нет — обратитесь по email.
+          </div>
+        </div>
+
+        <div class="support-card">
+          <div class="support-top">
+            <div class="support-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M22 2L15 22l-4-9-9-4L22 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="support-title">Telegram поддержка</div>
+              <div class="support-note">Для пользователей с уже привязанным Telegram к аккаунту Ospyral.</div>
+            </div>
+          </div>
+
+          <div class="support-actions">
+            <a class="support-btn primary" href="{{ telegram_support_url|default:'#' }}" target="_blank" rel="noopener">
+              Открыть Telegram
+            </a>
+            <button class="support-btn" type="button" data-copy-text="{{ telegram_support_handle|default:'@ospyral_support' }}">
+              Копировать ссылку
+            </button>
+          </div>
+
+          <div class="support-meta">
+            Укажите: email аккаунта Ospyral и кратко опишите проблему.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="support-security">
+        <div class="support-security__title">Безопасность</div>
+        <div class="support-security__text">
+          Для защиты аккаунтов обращения по вопросам доступа могут потребовать дополнительное подтверждение личности и данных аккаунта.
+        </div>
+      </div>
+
+      <div class="auth-footer">
+        Ответы поддержки обычно приходят в течение рабочего дня. Указывайте данные аккаунта точно, чтобы ускорить обработку обращения.
+      </div>
+    </div>
+  </div>
+
+    <script defer src="{% static 'js/auth-bg.js' %}"></script>
+    <script defer src="{% static 'js/support.js' %}"></script>
+
+</body>
+</html>

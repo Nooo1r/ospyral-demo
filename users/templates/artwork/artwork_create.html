@@ -1,0 +1,218 @@
+{% load static %}
+{% load widget_tweaks %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Создать альбом изображений</title>
+  <link rel="stylesheet" href="{% static 'css/artwork_create.css' %}">
+</head>
+<body>
+
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+  <div class="dashboard">
+    <main class="content">
+      <h1>Новый альбом изображений</h1>
+
+      <form method="post" enctype="multipart/form-data" class="add-product-form" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="form-group">
+          <label for="{{ form.title.id_for_label }}">
+            Название
+            <span class="tooltip-icon" data-tooltip="Коротко и ясно — как будет называться альбом."></span>
+          </label>
+          <div class="with-counter">
+            {{ form.title|add_class:""|attr:"maxlength:28"|attr:"placeholder:Например: Ospyral Art" }}
+            <span class="counter" data-for="{{ form.title.auto_id }}">0/28</span>
+          </div>
+          {% if form.title.errors %}<div class="err">{{ form.title.errors }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.category.id_for_label }}">
+            Категория
+            <span class="tooltip-icon" data-tooltip="Выберите подходящую категорию."></span>
+          </label>
+          {{ form.category|add_class:"" }}
+          {% if form.category.errors %}<div class="err">{{ form.category.errors }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label>Валюта</label>
+          <div class="currency-segment js-currency">
+            {% for radio in form.currency %}
+              <label class="seg {% if radio.data.selected %}active{% endif %}">
+                {{ radio.tag }}
+                <span class="seg-title">
+                  {% if radio.data.value == "USDT" %}Tether USD
+                  {% elif radio.data.value == "OSP" %}Ospyral Coin
+                  {% else %}{{ radio.choice_label }}
+                  {% endif %}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {% if form.currency.errors %}<div class="err">{{ form.currency.errors }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.price.id_for_label }}">
+            Цена
+            <span class="tooltip-icon" data-tooltip="Адекватная цена повышает конверсию."></span>
+          </label>
+          {{ form.price|add_class:"" }}
+          <div class="mini-hint">Для USDT — минимум 5 USDT.</div>
+          {% if form.price.errors %}<div class="err">{{ form.price.errors }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.available_copies.id_for_label }}">
+            Количество копий
+            <span class="tooltip-icon" data-tooltip="Сколько копий возможно продать."></span>
+          </label>
+          {{ form.available_copies|add_class:""|attr:"min:1"|attr:"max:4000"|attr:"type:number" }}
+          <div class="mini-hint">От 1 до 4000.</div>
+          {% if form.available_copies.errors %}<div class="err">{{ form.available_copies.errors }}</div>{% endif %}
+        </div>
+
+        {% if nsfw_allowed %}
+          <div class="form-group">
+            <label class="checkbox">
+              {{ form.nsfw }}
+              <span>Это NSFW / 18+ контент</span>
+            </label>
+
+            <div class="mini-hint">
+              Если альбом содержит взрослый контент, обязательно включите этот флаг.
+            </div>
+
+            {% if form.nsfw.errors %}
+              <div class="err">{{ form.nsfw.errors.0 }}</div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="{{ form.description.id_for_label }}">
+            Описание
+            <span class="tooltip-icon" data-tooltip="Краткий питч альбома до 300 символов."></span>
+          </label>
+          <div class="with-counter">
+            {{ form.description|add_class:"textarea"|attr:"maxlength:300"|attr:"placeholder:Краткое описание (до 300 символов)" }}
+            <span class="counter" data-for="{{ form.description.auto_id }}">0/300</span>
+          </div>
+          {% if form.description.errors %}<div class="err">{{ form.description.errors }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.keywords.id_for_label }}">
+            Теги
+            <span class="tooltip-icon" data-tooltip="Вводите через #, не более 10."></span>
+          </label>
+          <div class="tag-input" data-target="{{ form.keywords.auto_id }}">
+            {{ form.keywords|add_class:"input"|attr:"placeholder:#tag1 #tag2 …" }}
+            <div class="tag-pills" id="tagPills"></div>
+          </div>
+          {% if form.keywords.errors %}<div class="err">{{ form.keywords.errors }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.original_image.id_for_label }}">
+            Обложка
+            <span class="tooltip-icon" data-tooltip="JPEG/PNG до 10 МБ, покажем превью."></span>
+          </label>
+          <div class="filebox dropbox" id="coverDrop">
+            {{ form.original_image|add_class:"file" }}
+            <div class="file-help">JPEG/PNG до 10 МБ. Превью на карточке.</div>
+          </div>
+
+
+          <div class="cover-crop" id="coverCrop" hidden>
+            <div class="cover-crop__stage" id="coverCropStage">
+              <img id="coverCropImg" alt="" />
+              <div class="cover-crop__mask"></div>
+              <div class="cover-crop__box" id="coverCropBox" aria-label="Выделение обложки">
+                <span class="handle handle-nw"></span>
+                <span class="handle handle-ne"></span>
+                <span class="handle handle-sw"></span>
+                <span class="handle handle-se"></span>
+              </div>
+            </div>
+
+            <div class="cover-crop__preview">
+              <div class="cover-crop__preview-title">Превью обложки</div>
+              <div class="cover-crop__preview-square">
+                <img id="coverCropPreview" alt="" />
+              </div>
+            </div>
+
+            <div class="cover-crop__actions">
+              <button type="button" class="btn btn-primary" id="coverCropApply" hidden>Зафиксировать кадр</button>
+              <button type="button" class="btn btn-secondary" id="coverCropRemove" hidden>Удалить обложку</button>
+            </div>
+          </div>
+
+          <input type="hidden" name="crop_x" id="cropX" />
+          <input type="hidden" name="crop_y" id="cropY" />
+          <input type="hidden" name="crop_size" id="cropSize" />
+          <input type="hidden" name="crop_display_w" id="cropDW" />
+          <input type="hidden" name="crop_display_h" id="cropDH" />
+
+          {% if form.original_image.errors %}<div class="err">{{ form.original_image.errors }}</div>{% endif %}
+        </div>
+
+        <section class="section legal-section">
+          <h2 class="section-title">Юридическое подтверждение</h2>
+
+          <div class="form-group legal-confirm">
+            <label class="checkbox">
+              {{ form.author_confirms_responsibility }}
+              <span>
+                Я подтверждаю, что полностью несу ответственность за содержание
+                и распространение данного альбома изображений, включая соблюдение
+                законодательства и правил платформы Ospyral.
+              </span>
+            </label>
+            {% if form.author_confirms_responsibility.errors %}
+              <div class="form-error">
+                {{ form.author_confirms_responsibility.errors.0 }}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="form-group legal-confirm">
+            <label class="checkbox">
+              {{ form.author_confirms_originality }}
+              <span>
+                Я подтверждаю, что все загружаемые изображения являются оригинальными
+                либо используются на законных основаниях и их публикация не нарушает
+                авторские и смежные права третьих лиц.
+              </span>
+            </label>
+            {% if form.author_confirms_originality.errors %}
+              <div class="form-error">
+                {{ form.author_confirms_originality.errors.0 }}
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">Сохранить и перейти к страницам</button>
+          <a href="{% url 'portfolio' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="{% static 'js/artwork.bundle.js' %}" defer></script>
+
+</body>
+</html>

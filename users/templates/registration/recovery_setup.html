@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Секретные слова — Ospyral</title>
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body class="auth-body">
+
+  <a class="auth-back" href="{% url 'home' %}" aria-label="На главную">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="auth-back__icon">
+      <path d="M14 7l-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </a>
+
+  <div class="bg-wrap" aria-hidden="true">
+    <canvas id="field"></canvas>
+    <canvas id="links"></canvas>
+    <div class="aurora"></div>
+  </div>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2 class="auth-title">Твои 12 слов</h2>
+      <p class="auth-subtitle">
+        Сохрани их надёжно. Мы показываем этот список только один раз.
+      </p>
+
+      <div class="secret-box">
+        <button class="copy-btn" type="button" data-copy="#secretWords">Копировать</button>
+        <pre class="secret-pre" id="secretWords">{{ words }}</pre>
+      </div>
+
+      <div class="auth-note">
+        Рекомендация: сохрани офлайн. Не отправляй слова никому.
+      </div>
+
+      <form method="post" class="auth-form" style="margin-top:16px">
+        {% csrf_token %}
+
+        <div class="field password-field">
+          <div class="field-label">Ключ аутентификации (чтобы потом смотреть слова в настройках)</div>
+          <input name="auth_key" type="password" class="auth-input" placeholder="Придумай ключ" required>
+          <button type="button" class="toggle-pass" data-state="hidden" aria-label="Показать ключ">
+            <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3.5"/>
+            </svg>
+            <svg class="icon-eye-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3l18 18M10.6 10.6a3.5 3.5 0 014.95 4.95M6.1 6.1A13.1 13.1 0 002 12s3.5 7 10 7a12.7 12.7 0 006-1.5"/>
+            </svg>
+          </button>
+        </div>
+
+        <button type="submit" class="auth-button magnet">Я сохранил слова и ключ</button>
+      </form>
+
+      <div class="auth-footer">
+        Это твой «план Б», если Telegram будет недоступен.
+      </div>
+    </div>
+  </div>
+
+  <script defer src="{% static 'js/auth-bg.js' %}"></script>
+  <script defer src="{% static 'js/auth-recovery.js' %}"></script>
+  <script defer src="{% static 'js/toggle-pass.js' %}"></script>
+</body>
+</html>

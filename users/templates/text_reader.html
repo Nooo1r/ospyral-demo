@@ -1,0 +1,51 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>{{ product.title }} — читать</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{% static 'css/text_reader.css' %}">
+</head>
+<body class="text-reader-body">
+
+  <div class="reader-progress" id="prog"></div>
+
+  <div class="reader-shell">
+    <div class="reader-wrap">
+      <div class="reader-toolbar">
+        <div class="reader-title">{{ product.title }}</div>
+
+        <div class="reader-toolbar-actions">
+          <button class="reader-btn" id="prev" type="button">← Пред</button>
+
+          <div class="reader-counter muted">
+            <span id="cur">{{ start_page }}</span> / <span id="total">{{ pages_count }}</span>
+          </div>
+
+          <button class="reader-btn" id="next" type="button">След →</button>
+          <button class="reader-btn" id="toc" type="button">Оглавление</button>
+
+          <a class="reader-btn" href="{% url 'public_view_text_product' product.id %}">
+            Закрыть
+          </a>
+        </div>
+      </div>
+
+      <div class="reader-page" id="page"></div>
+
+      <div class="reader-hint muted">
+        Совет: стрелки клавиатуры листают страницы; позиция чтения сохраняется.
+      </div>
+    </div>
+  </div>
+
+  <div id="readerRoot"
+       data-pages="{{ pages_json|escapejs }}"
+       data-product-id="{{ product.id }}"
+       data-start-page="{{ start_page }}">
+  </div>
+
+  <script src="{% static 'js/text_reader.js' %}" defer></script>
+</body>
+</html>

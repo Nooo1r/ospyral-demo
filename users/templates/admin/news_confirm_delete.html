@@ -1,0 +1,38 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Удалить новость{% endblock %}
+{% block page_title %}Удалить новость{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Подтверждение удаления новости</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card admin-card--danger">
+      <h3 class="admin-card__title">Подтверждение удаления</h3>
+
+      <p>Вы действительно хотите <strong>удалить</strong> эту новость?</p>
+
+      <div class="admin-kv-list">
+        <div><strong>Заголовок:</strong> {{ object.title }}</div>
+        <div>
+          <strong>Опубликована:</strong>
+          {% if object.published_at %}
+            {{ object.published_at|date:"d.m.Y H:i" }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="admin-content-preview">
+        {{ object.content|truncatechars:240 }}
+      </div>
+
+      <form method="post" class="admin-actions">
+        {% csrf_token %}
+        <button type="submit" class="admin-btn admin-btn--danger">Да, удалить</button>
+        <a class="admin-btn admin-btn--ghost" href="{% url 'users_admin:news_list' %}">Отмена</a>
+      </form>
+    </section>
+  </div>
+{% endblock %}

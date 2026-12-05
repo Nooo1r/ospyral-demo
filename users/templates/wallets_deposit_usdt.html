@@ -1,0 +1,140 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+{% block title %}Пополнение USDT{% endblock %}
+{% block body_class %}wallets-page deposit-page deposit-usdt-page{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell deposit-shell">
+  <div class="wallets-layout deposit-layout">
+    <header class="wallets-hero glass-panel deposit-hero">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Внешний платёж → внутренний баланс</p>
+          <h1 class="wallets-hero__title">Пополнение USDT</h1>
+          <p class="wallets-hero__subtitle">
+            Создайте инструкцию, отправьте USDT (Jetton on TON) с точным комментарием и затем подтвердите зачисление.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'wallets' %}" class="wallets-btn wallets-btn--gold">К кошелькам</a>
+          <a href="{% url 'ledger_history' %}" class="wallets-btn wallets-btn--dark">История</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full deposit-main">
+      <section class="deposit-grid">
+        <section class="wallet-grid-section">
+          <div class="section-head">
+            <h2 class="section-title">Пополнение USDT</h2>
+            <p class="section-subtitle">
+              Создайте инструкцию, переведите USDT Jetton on TON с точным комментарием и подтвердите зачисление.
+            </p>
+          </div>
+
+          <div class="wallets-side-card glass-panel deposit-card" id="usdt-deposit-card">
+            {% if not deposits_enabled %}
+              <div class="deposit-alert">
+                <strong>Пополнения отключены.</strong> USDT-депозиты временно недоступны.
+              </div>
+            {% endif %}
+
+            {% if not usdt_verification_ready %}
+              <div class="deposit-alert">
+                <strong>USDT-проверка не настроена.</strong> Создание и подтверждение USDT-депозитов временно недоступно.
+              </div>
+            {% endif %}
+
+            <fieldset {% if not deposits_enabled or not usdt_verification_ready %}disabled{% endif %} class="deposit-fieldset">
+              <div class="deposit-step">
+                <div class="label deposit-step__label">Шаг 1. Укажите сумму</div>
+
+                <div class="deposit-form-col">
+                  <div class="label">Сумма USDT</div>
+                  <input id="usdt-deposit-amount"
+                         class="form-control"
+                         inputmode="decimal"
+                         placeholder="Например: 10">
+                  <small class="subnote">
+                    Переведите USDT (Jetton on TON) на адрес платформы с указанным комментарием. После подтверждения сумма поступит во внутренний USDT-кошелёк.
+                  </small>
+                </div>
+              </div>
+
+              <div id="usdt-deposit-details" class="kv-panel deposit-kv-panel" hidden>
+                <div class="kv-grid">
+                  <div class="label">Адрес пополнения</div>
+                  <div class="deposit-code-row">
+                    <code id="usdt-deposit-payto">—</code>
+                    <button class="btn copy" type="button" data-copy="#usdt-deposit-payto">Скопировать</button>
+                  </div>
+
+                  <div class="label">Сумма</div>
+                  <code id="usdt-deposit-amount-display">—</code>
+
+                  <div class="label">Комментарий</div>
+                  <div class="deposit-code-row">
+                    <code id="usdt-deposit-comment">—</code>
+                    <button class="btn copy" type="button" data-copy="#usdt-deposit-comment">Скопировать</button>
+                  </div>
+
+                  <div class="label">Действует до</div>
+                  <div id="usdt-deposit-expires" class="subnote">—</div>
+                </div>
+              </div>
+
+              <div class="form-actions deposit-actions">
+                <button id="btn-usdt-deposit-start" type="button" class="btn primary">Создать пополнение</button>
+                <button id="btn-usdt-deposit-verify" type="button" class="btn" disabled>Проверить зачисление</button>
+              </div>
+
+              <div id="usdt-deposit-last-check" class="subnote deposit-status-line"></div>
+              <div id="usdt-deposit-status" class="subnote deposit-status-line"></div>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="deposit-info-grid">
+          <div class="wallets-side-card glass-panel deposit-side-card">
+            <div class="wallets-side-card__head">
+              <h3 class="wallets-side-card__title">Важно</h3>
+            </div>
+            <div class="subnote deposit-note">
+              Для USDT комментарий и сумма также должны совпасть точно. Пока USDT verification не настроен — эта страница должна оставаться заблокированной.
+            </div>
+          </div>
+
+          <div class="wallets-side-card glass-panel deposit-side-card">
+            <div class="wallets-side-card__head">
+              <h3 class="wallets-side-card__title">Как проходит зачисление</h3>
+            </div>
+            <ul class="deposit-info-list">
+              <li>Создаётся отдельная инструкция для пополнения.</li>
+              <li>Платёж отправляется в USDT Jetton on TON.</li>
+              <li>После подтверждения сумма попадает во внутренний USDT-кошелёк.</li>
+            </ul>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ request.csp_nonce }}">
+  window.USDT_DEPOSIT_START_URL = "{% url 'start_usdt_deposit' %}";
+  window.USDT_DEPOSIT_VERIFY_URL = "{% url 'verify_usdt_deposit' %}";
+</script>
+<script src="{% static 'js/csrf.js' %}" defer></script>
+<script src="{% static 'js/wallets_common.js' %}" defer></script>
+<script src="{% static 'js/wallets_deposit_usdt.js' %}" defer></script>
+<script src="{% static 'js/wallets_style.js' %}" defer></script>
+{% endblock %}

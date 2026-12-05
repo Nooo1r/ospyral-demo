@@ -1,0 +1,238 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+{% block title %}Покупка OSP{% endblock %}
+{% block body_class %}wallets-page donate-page{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell donate-shell">
+  <div class="wallets-layout donate-layout">
+
+    <header class="wallets-hero glass-panel donate-hero">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Покупка внутренней валюты</p>
+          <h1 class="wallets-hero__title">Покупка OSP</h1>
+          <p class="wallets-hero__subtitle">
+            OSP зачисляются только после подтверждения реального платежа в сети TON или USDT (Jetton on TON).
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__stats">
+        <div class="wallets-stat wallets-stat--accent">
+          <span class="wallets-stat__label">Минимум</span>
+          <strong class="wallets-stat__value">{{ min_amount|default:"1.00" }} OSP</strong>
+        </div>
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Максимум</span>
+          <strong class="wallets-stat__value">{{ max_amount|default:"10000.00" }} OSP</strong>
+        </div>
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">TON курс</span>
+          <strong class="wallets-stat__value">{{ ton_rate }}</strong>
+        </div>
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">TON с наценкой</span>
+          <strong class="wallets-stat__value">{{ ton_quote_amount }}</strong>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a class="wallets-btn wallets-btn--gold" href="{% url 'wallets' %}">К кошелькам</a>
+          <a class="wallets-btn wallets-btn--dark" href="{% url 'ledger_history' %}">История</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full donate-main">
+      <section class="donate-content-grid">
+        <article class="glass-panel wallets-panel donate-card">
+          <div class="section-head">
+            <h2 class="section-title">Шаг 1. Укажите сумму OSP</h2>
+            <p class="section-subtitle">Сумма OSP, которую вы хотите получить на внутренний баланс.</p>
+          </div>
+
+          <form id="osp-topup-form" class="donate-form" data-prevent-submit="true">
+            {% csrf_token %}
+
+            <div class="field donate-field">
+              <div class="label">Сумма (OSP)</div>
+
+              <div class="donate-form-row">
+                <div class="donate-input-wrap">
+                  <input class="form-control donate-amount-input"
+                         type="number"
+                         name="amount"
+                         id="amount"
+                         value="{{ amount|default:'10.00' }}"
+                         step="0.01"
+                         min="{{ min_amount|default:'1.00' }}"
+                         max="{{ max_amount|default:'10000.00' }}"
+                         inputmode="decimal"
+                         placeholder="Например, 25.00"
+                         aria-describedby="amount-help"
+                         required>
+                  <span class="donate-input-ccy">OSP</span>
+                </div>
+              </div>
+
+              <div id="amount-help" class="help donate-help">
+                Допускается два знака после запятой. Минимум {{ min_amount|default:"1.00" }} OSP, максимум {{ max_amount|default:"10000.00" }} OSP.
+              </div>
+            </div>
+
+            <div class="field donate-field">
+              <div class="label">Чем оплатить</div>
+
+              <div class="donate-pay-methods">
+                <label class="donate-pay-option">
+                  <input type="radio" name="pay_currency" value="TON" checked>
+                  <span class="donate-pay-option__label">TON</span>
+                </label>
+
+                <label class="donate-pay-option {% if not usdt_verification_ready %}is-disabled{% endif %}">
+                  <input type="radio"
+                         name="pay_currency"
+                         value="USDT"
+                         {% if not usdt_verification_ready %}disabled{% endif %}>
+                  <span class="donate-pay-option__label">USDT</span>
+                </label>
+              </div>
+
+              {% if not usdt_verification_ready %}
+                <div class="help donate-help">
+                  Оплата через USDT временно недоступна: серверная проверка USDT ещё не настроена.
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="field donate-field">
+              <div class="label">Быстрые суммы</div>
+              <div class="preset-row donate-preset-row">
+                {% if presets %}
+                  {% for p in presets %}
+                    <button class="btn ghost" data-set-amount="{{ p }}" type="button">+{{ p }} OSP</button>
+                  {% endfor %}
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="form-actions donate-actions-row">
+              <button class="btn primary donate-submit"
+                      id="btn-start-osp-topup"
+                      type="button"
+                      {% if not deposits_enabled %}disabled{% endif %}>
+                Создать инструкцию для оплаты
+              </button>
+            </div>
+          </form>
+        </article>
+
+        <article class="glass-panel wallets-panel donate-card" id="osp-intent-card" hidden>
+          <div class="section-head">
+            <h2 class="section-title">Шаг 2. Оплатите по инструкции</h2>
+            <p class="section-subtitle">Переведите точную сумму и обязательно укажите комментарий.</p>
+          </div>
+
+          <div class="kv-panel">
+            <div class="kv-grid">
+              <div class="label">Вы получите</div>
+              <code id="osp-target-amount">—</code>
+
+              <div class="label">Валюта оплаты</div>
+              <code id="osp-pay-currency">—</code>
+
+              <div class="label">Сумма к оплате</div>
+              <code id="osp-pay-amount">—</code>
+
+              <div class="label">Куда отправить</div>
+              <code id="osp-pay-to">—</code>
+
+              <div class="label">Комментарий</div>
+              <code id="osp-comment">—</code>
+
+              <div class="label">Срок действия</div>
+              <code id="osp-expires">—</code>
+            </div>
+          </div>
+
+          <div class="form-actions donate-intent-actions">
+            <button class="btn ghost copy" type="button" data-copy="#osp-pay-to">Скопировать адрес</button>
+            <button class="btn ghost copy" type="button" data-copy="#osp-comment">Скопировать комментарий</button>
+            <a class="btn ghost donate-wallet-link" id="btn-open-osp-wallet" href="#" hidden>Открыть кошелёк</a>
+            <button class="btn primary" type="button" id="btn-verify-osp-topup">Проверить оплату</button>
+          </div>
+
+          <div id="osp-topup-last-check" class="subnote donate-status-line"></div>
+          <div id="osp-topup-status" class="subnote donate-status-line"></div>
+        </article>
+
+        <article class="glass-panel wallets-panel donate-card">
+          <div class="section-head">
+            <h2 class="section-title">Как это работает</h2>
+            <p class="section-subtitle">Коротко о безопасной схеме зачисления.</p>
+          </div>
+
+          <div class="timeline donate-timeline">
+            <div class="step donate-step">
+              <div class="bullet"></div>
+              <div><strong>1.</strong> Вы указываете, сколько OSP хотите получить.</div>
+            </div>
+            <div class="step donate-step">
+              <div class="bullet"></div>
+              <div><strong>2.</strong> Система выдаёт одноразовую инструкцию оплаты с уникальным комментарием.</div>
+            </div>
+            <div class="step donate-step">
+              <div class="bullet"></div>
+              <div><strong>3.</strong> После подтверждения входящего TON/USDT-платежа OSP зачисляются на внутренний баланс.</div>
+            </div>
+          </div>
+        </article>
+
+        <section class="donate-info-grid">
+          <div class="glass-panel wallets-side-card donate-side-card">
+            <div class="wallets-side-card__head">
+              <h3 class="wallets-side-card__title">Важно</h3>
+            </div>
+
+            <ul class="donate-info-list">
+              <li>OSP не зачисляются по нажатию кнопки — только после подтверждения реального внешнего платежа.</li>
+              <li>Сумма и комментарий должны быть указаны точно.</li>
+              <li>Для каждого пополнения создаётся отдельная инструкция с ограниченным сроком действия.</li>
+            </ul>
+          </div>
+
+          <div class="glass-panel wallets-side-card donate-side-card">
+            <div class="wallets-side-card__head">
+              <h3 class="wallets-side-card__title">Текущая оценка</h3>
+            </div>
+
+            <div class="subnote donate-rate-note">
+              <div>1 OSP = 1 USDT по внутренней номинальной модели.</div>
+              <div>TON рассчитывается по текущему курсу и может включать наценку {{ ton_premium_bps }} bps.</div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ request.csp_nonce }}">
+  window.OSP_TOPUP_CONFIG = {
+    startUrl: "{% url 'start_osp_topup_intent' %}",
+    verifyUrl: "{% url 'verify_osp_topup' %}",
+    walletsUrl: "{% url 'wallets' %}",
+    csrfToken: "{{ csrf_token|escapejs }}"
+  };
+</script>
+<script src="{% static 'js/donate_osp.js' %}" defer></script>
+{% endblock %}

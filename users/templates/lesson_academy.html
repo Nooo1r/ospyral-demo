@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Академия уроков{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/lesson_academy.css' %}">
+{% endblock %}
+
+{% block body_class %}store-body lessonstore-body{% endblock %}
+
+{% block content %}
+
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+  <header class="lesson-hero">
+    <div class="hero-inner">
+      <div class="hero-topline">
+        <div class="hero-kicker">
+          <a href="/dashboard/" class="crumb">Ospyral</a>
+          <span class="sep">•</span>
+          <span class="crumb">Lesson Academy</span>
+        </div>
+      </div>
+
+      <h1 class="hero-title">Академия уроков</h1>
+      <p class="hero-sub">
+        Живые эфиры и записанные курсы от авторов со всего мира. Развитие, практика и глубокие знания.
+      </p>
+    </div>
+  </header>
+
+  <section class="filters-bar">
+    <form method="get" class="filters" id="lessonSearchForm">
+      <input type="search"
+             name="q"
+             value="{{ q }}"
+             class="flt flt-search"
+             placeholder="Поиск по названию, автору или тегам…">
+
+      <select name="cat" class="flt">
+        <option value="">Все категории</option>
+        {% for v,label in categories %}
+          <option value="{{ v }}" {% if cat == v %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="diff" class="flt">
+        <option value="">Любой уровень</option>
+        {% for v,label in difficulties %}
+          <option value="{{ v }}" {% if diff == v %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="live" class="flt">
+        <option value="" {% if live == "" %}selected{% endif %}>Все форматы</option>
+        <option value="live" {% if live == "live" %}selected{% endif %}>Только эфиры</option>
+        <option value="recorded" {% if live == "recorded" %}selected{% endif %}>Только записи</option>
+      </select>
+
+      <input type="text"
+             name="lang"
+             value="{{ lang }}"
+             class="flt"
+             placeholder="Язык (например, Russian)">
+
+      <input type="number" inputmode="decimal" min="0" step="0.01"
+             name="price_min" value="{{ pmin }}" class="flt flt-num" placeholder="Цена от">
+      <input type="number" inputmode="decimal" min="0" step="0.01"
+             name="price_max" value="{{ pmax }}" class="flt flt-num" placeholder="Цена до">
+
+      <select name="sort" class="flt">
+        <option value="new"       {% if sort == "new" %}selected{% endif %}>Сначала новые</option>
+        <option value="price_asc" {% if sort == "price_asc" %}selected{% endif %}>Дешевле</option>
+        <option value="price_desc"{% if sort == "price_desc" %}selected{% endif %}>Дороже</option>
+        <option value="rating"    {% if sort == "rating" %}selected{% endif %}>По рейтингу</option>
+        <option value="popular"   {% if sort == "popular" %}selected{% endif %}>По популярности</option>
+      </select>
+
+      <button type="submit" class="btn btn-primary">Найти</button>
+    </form>
+
+    <div class="filters-info">
+      <span class="dot"></span>
+      {% if page.paginator.num_pages > 0 %}
+        Стр. {{ page.number }} из {{ page.paginator.num_pages }}
+      {% else %}
+        Нет результатов
+      {% endif %}
+    </div>
+  </section>
+
+  <main class="lesson-grid">
+    {% for l in page.object_list %}
+      {% with hex=l.owner.profile.bg_color vip=l.owner.profile.background_color %}
+      <article class="lesson-card
+                      {% if     vip == 'vip-gold'   %}vip--gold
+                      {% elif   vip == 'vip-star'   %}vip--star
+                      {% elif   vip == 'vip-galaxy' %}vip--galaxy
+                      {% endif %}"
+               style="--card-bg: {{ hex|default:'#0f1412' }};">
+
+        <div class="lesson-thumb">
+          {% if l.cover_image %}
+            <img src="{{ l.cover_image.url }}"
+                 alt="{{ l.title }}"
+                 loading="lazy"
+                 decoding="async"
+                 referrerpolicy="no-referrer">
+          {% else %}
+            <div class="lesson-thumb-placeholder">
+              <span class="emoji">📚</span>
+            </div>
+          {% endif %}
+
+          {% if l.is_live %}
+            <span class="pill pill-live" title="Прямой эфир">LIVE</span>
+          {% else %}
+            <span class="pill pill-record" title="Запись">REC</span>
+          {% endif %}
+        </div>
+
+        <div class="lesson-body">
+          <div class="lesson-header">
+            <h2 class="lesson-title" title="{{ l.title }}">{{ l.title }}</h2>
+
+            {% if l.rating %}
+              <div class="lesson-rating"
+                   title="Рейтинг {{ l.rating|floatformat:1 }} / 5">
+                ⭐ {{ l.rating|floatformat:1 }}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="lesson-meta-line">
+            <span class="lesson-instructor">
+              {{ l.instructor|default:l.owner.get_display_name|default:l.owner.username }}
+            </span>
+            {% if l.languages %}
+              <span class="lesson-lang">{{ l.languages }}</span>
+            {% endif %}
+          </div>
+
+          <div class="lesson-tags">
+            {% if l.category %}
+              <span class="chip chip-cat">{{ l.category }}</span>
+            {% endif %}
+            <span class="chip chip-diff">
+              {% if l.get_difficulty_level_display %}
+                {{ l.get_difficulty_level_display }}
+              {% else %}
+                {{ l.difficulty_level }}
+              {% endif %}
+            </span>
+
+            {% if l.session_count %}
+              <span class="chip chip-sessions">
+                {{ l.session_count }} сесс.
+              </span>
+            {% endif %}
+
+            {% if l.duration %}
+              <span class="chip chip-duration">
+                {{ l.duration }}
+              </span>
+            {% endif %}
+          </div>
+
+          <p class="lesson-desc">
+            {{ l.description|default:"Без описания"|truncatechars:180 }}
+          </p>
+
+          <div class="lesson-footer">
+            <div class="lesson-left">
+              <span class="lesson-price">
+                {{ l.price|floatformat:2 }}
+                <span class="ccy">OSP</span>
+              </span>
+              <span class="lesson-enroll">
+                👥 {{ l.enrollment_count }}
+                {% if l.max_students %}
+                  / {{ l.max_students }}
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="lesson-right">
+              <a href="{% url 'enroll_lesson' l.id %}"
+                 class="btn btn-small">
+                Записаться
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </article>
+      {% endwith %}
+    {% empty %}
+      <section class="empty-state">
+        <div class="empty-emoji">📭</div>
+        <h3>Уроков пока нет</h3>
+        <p>Попробуйте изменить фильтры или заглянуть позже — новые уроки появляются регулярно.</p>
+      </section>
+    {% endfor %}
+  </main>
+
+  <nav class="pager" role="navigation" aria-label="Пагинация">
+    {% if page.has_previous %}
+      <a class="page prev"
+         href="?page={{ page.previous_page_number }}&q={{q}}&cat={{cat}}&lang={{lang}}&diff={{diff}}&live={{live}}&price_min={{pmin}}&price_max={{pmax}}&sort={{sort}}">
+        ‹ Предыдущая
+      </a>
+    {% endif %}
+
+    <span class="page active">
+      Стр. {{ page.number }} из {{ page.paginator.num_pages }}
+    </span>
+
+    {% if page.has_next %}
+      <a class="page next"
+         href="?page={{ page.next_page_number }}&q={{q}}&cat={{cat}}&lang={{lang}}&diff={{diff}}&live={{live}}&price_min={{pmin}}&price_max={{pmax}}&sort={{sort}}">
+        Следующая ›
+      </a>
+    {% endif %}
+  </nav>
+
+<script src="{% static 'js/all_store_bg.js' %}" defer></script>
+
+{% endblock %}

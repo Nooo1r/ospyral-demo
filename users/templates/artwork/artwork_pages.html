@@ -1,0 +1,160 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Добавление страниц</title>
+  <link rel="stylesheet" href="{% static 'css/artwork_pages.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/dropzone-5.9.3.min.css' %}">
+
+</head>
+<body>
+
+<div class="store-bg" aria-hidden="true">
+  <canvas id="tpField"></canvas>
+  <div class="tp-aurora"></div>
+</div>
+
+<div class="container app-content">
+
+  <h1>Загрузка страниц для «{{ artwork.title }}»</h1>
+
+  {% if artwork.nsfw %}
+    <div class="nsfw-banner">
+      Для контента категории NSFW / 18+ необходимо предварительно применить цензуру к областям, подпадающим под ограничения.
+    </div>
+  {% endif %}
+
+  <div class="panel pages-panel">
+    <div class="panel-head">
+      <div class="panel-head__text">
+        <div class="panel-kicker">Artwork Pages</div>
+        <h2 class="panel-title">Страницы альбома</h2>
+        <p class="panel-subtitle">
+          Добавляйте изображения по одному или перетаскиванием. Пустые ячейки показывают, сколько страниц ещё можно загрузить.
+        </p>
+      </div>
+
+      <div class="panel-head__meta">
+        <div class="pages-counter">
+          <span id="pages-count">{{ existing_pages|length }}</span> / 10
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-actions">
+      <div class="actions">
+        <button id="continue-btn" class="btn btn-success" {% if existing_pages %}{% else %}disabled{% endif %}>Продолжить</button>
+        <span id="continue-hint" class="muted">
+          {% if existing_pages %}{% else %}Добавьте хотя бы одну страницу, чтобы продолжить{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <form 
+      id="dropzone-form"
+      class="artwork-dropzone"
+      method="post"
+      action="{% url 'create_artwork_page' artwork.pk %}"
+      enctype="multipart/form-data"
+      data-reorder-url="{% url 'reorder_artwork_pages' artwork.pk %}"
+      data-delete-url-template="{% url 'delete_artwork_page' 0 %}"
+      data-censor-url-template="{% url 'censor_artwork_page' 0 %}"
+    >
+      {% csrf_token %}
+      <div class="dz-message">
+        <div class="dz-message__icon">+</div>
+        <div class="dz-message__title">Добавить страницы</div>
+        <div class="dz-message__text">Перетащите изображения сюда или нажмите для выбора</div>
+        <div class="dz-message__note">JPEG/PNG • до 5 МБ • максимум 10 страниц</div>
+      </div>
+    </form>
+
+    <div id="upload-progress" class="upload-progress" hidden>
+      <div class="bar"></div>
+      <span class="label">0%</span>
+    </div>
+
+    <div id="image-limit-warning" class="limit-warn" hidden>
+      ⚠️ Нельзя загрузить более 10 страниц. Удалите лишние.
+    </div>
+
+    <div class="pages-grid-wrap">
+      <div id="thumbnails" class="pages-grid" data-max-pages="10">
+        {% for page in existing_pages %}
+          <div class="thumb" data-page-id="{{ page.id }}" data-order="{{ page.order }}">
+            <div class="thumb-media">
+              <img class="thumb-img"
+                  src="{% if page.censored_image %}{{ page.censored_image.url }}{% else %}{{ page.image.url }}{% endif %}"
+                  alt="Страница {{ page.order|add:1 }}">
+            </div>
+
+            <div class="thumb-topline">
+              <span class="thumb-index">Страница {{ page.order|add:1 }}</span>
+
+              {% if page.censored_image %}
+                <span class="thumb-status thumb-status--censored">
+                  <span class="thumb-status__icon">◐</span>
+                  <span class="thumb-status__text">Есть цензура</span>
+                </span>
+              {% else %}
+                <span class="thumb-status thumb-status--normal">
+                  <span class="thumb-status__icon">✓</span>
+                  <span class="thumb-status__text">Оригинал</span>
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="thumb-controls">
+              <button class="btn-censor" type="button">Цензура</button>
+              <button class="btn-delete" type="button">Удалить</button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="censor-modal" class="osp-modal" hidden>
+  <div class="osp-modal-content">
+    <div class="modal-toolbar">
+      <div class="left">
+        <label class="inline">Тип кисти:
+          <select id="brush-type">
+            <option value="pixel">Размытие</option>
+            <option value="blur">Затмение</option>
+          </select>
+        </label>
+      </div>
+      <div class="right">
+        <button id="zoom-out" class="btn btn-secondary" type="button">–</button>
+        <span id="zoom-label" class="zoom-label">100%</span>
+        <button id="zoom-in" class="btn btn-secondary" type="button">+</button>
+      </div>
+    </div>
+
+    <div class="canvas-viewport" id="canvas-viewport">
+      <div id="stage">
+        <div id="canvas-container">
+          <canvas id="censor-canvas"></canvas>
+          <canvas id="overlay-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="undo-censor" class="btn btn-warning" type="button">Отмена действия</button>
+      <button id="save-censor" class="btn btn-success" type="button">Сохранить</button>
+      <button id="cancel-censor" class="btn btn-secondary" type="button">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+  <script src="{% static 'vendor/dropzone-5.9.3.min.js' %}" defer></script>
+  <script src="{% static 'js/artwork.bundle.js' %}" defer></script>
+
+</body>
+</html>

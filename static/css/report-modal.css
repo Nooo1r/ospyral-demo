@@ -1,0 +1,187 @@
+.report-modal[hidden] {
+  display: none !important;
+}
+
+.report-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+}
+
+.report-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 10, 18, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.report-modal__dialog {
+  position: relative;
+  width: min(620px, calc(100vw - 24px));
+  margin: 8vh auto 0;
+  padding: 22px;
+  border-radius: 24px;
+  background: rgba(18, 22, 36, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  color: #eef3ff;
+}
+
+.report-input--textarea {
+  min-height: 132px;
+  height: 132px;
+  resize: none;
+}
+
+.report-modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.06);
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.report-modal__head {
+  margin-bottom: 16px;
+}
+
+.report-modal__eyebrow {
+  font-size: 12px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  opacity: .7;
+  margin-bottom: 6px;
+}
+
+.report-modal__title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.report-modal__subtitle {
+  margin: 0;
+  color: rgba(235, 240, 255, 0.78);
+}
+
+.report-form {
+  display: grid;
+  gap: 14px;
+}
+
+.report-form__group {
+  display: grid;
+  gap: 8px;
+}
+
+.report-form__group label {
+  font-weight: 600;
+  color: #f3f6ff;
+}
+
+.report-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05);
+  color: #ffffff;
+  outline: none;
+}
+
+
+.report-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.vp-report-row {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.profile-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.btn-profile--ghost {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+body.report-modal-open {
+  overflow: hidden;
+}
+
+.report-input {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(10, 12, 20, 0.96);
+  color: #ffffff;
+  outline: none;
+}
+
+.report-input:focus {
+  border-color: rgba(90, 140, 255, 0.45);
+  box-shadow: 0 0 0 3px rgba(90, 140, 255, 0.12);
+}
+
+.report-input option {
+  background: #0b0f18;
+  color: #f3f6ff;
+}
+
+.report-input option[value=""] {
+  color: rgba(243, 246, 255, 0.6);
+}
+
+.report-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 245, 210, 0.95);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.report-trigger:hover {
+  background: rgba(255, 196, 64, 0.12);
+  border-color: rgba(255, 196, 64, 0.28);
+  transform: translateY(-1px);
+}
+
+.report-trigger:active {
+  transform: translateY(0);
+}
+
+.report-trigger--hero {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+}

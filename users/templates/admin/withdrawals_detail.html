@@ -1,0 +1,153 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Вывод #{{ wr.id }}{% endblock %}
+{% block page_title %}Заявка на вывод #{{ wr.id }}{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Детали заявки, связанные транзакции и бухгалтерские проводки</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+
+    <section class="admin-card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+        <div>
+          <h3 class="admin-card__title">Основная информация</h3>
+          <div class="admin-kv">
+            <div><strong>ID:</strong> #{{ wr.id }}</div>
+            <div><strong>Пользователь:</strong>
+              <a href="{% url 'users_admin:user_detail' wr.user_id %}">{{ wr.user.username }}</a>
+            </div>
+            <div><strong>Валюта:</strong> {{ wr.currency }}</div>
+            <div><strong>Сумма:</strong> {{ wr.amount }}</div>
+            <div><strong>Адрес:</strong> <span class="admin-cell-break">{{ wr.to_address }}</span></div>
+            <div><strong>Статус:</strong> {{ wr.status }}</div>
+            <div><strong>Создана:</strong> {{ wr.created_at|date:"d.m.Y H:i" }}</div>
+            <div><strong>Approved by:</strong> {{ wr.approved_by|default:"—" }}</div>
+            <div><strong>Approved at:</strong> {{ wr.approved_at|date:"d.m.Y H:i"|default:"—" }}</div>
+            <div><strong>Sent at:</strong> {{ wr.sent_at|date:"d.m.Y H:i"|default:"—" }}</div>
+            <div><strong>Confirmed at:</strong> {{ wr.confirmed_at|date:"d.m.Y H:i"|default:"—" }}</div>
+            <div><strong>TX Ref:</strong> <span class="admin-cell-break">{{ wr.tx_ref|default:"—" }}</span></div>
+            <div><strong>Hold Ref:</strong> <span class="admin-cell-break">{{ wr.hold_ref|default:"—" }}</span></div>
+            <div><strong>Refund Ref:</strong> <span class="admin-cell-break">{{ wr.refund_ref|default:"—" }}</span></div>
+            <div><strong>Out Ref:</strong> <span class="admin-cell-break">{{ wr.out_ref|default:"—" }}</span></div>
+            <div><strong>Причина отклонения:</strong> {{ wr.rejection_reason|default:"—" }}</div>
+          </div>
+        </div>
+
+        <div style="display:grid; gap:10px; min-width:320px;">
+          {% if wr.status == "PENDING_REVIEW" %}
+            <form method="post" action="{% url 'users_admin:withdrawals_approve' wr.id %}">
+              {% csrf_token %}
+              <button type="submit" class="admin-btn admin-btn--primary" style="width:100%;">Одобрить</button>
+            </form>
+
+            <form method="post" action="{% url 'users_admin:withdrawals_reject' wr.id %}" class="admin-inline-form">
+              {% csrf_token %}
+              <input type="text" name="reason" class="admin-input" placeholder="Причина отклонения">
+              <button type="submit" class="admin-btn admin-btn--danger" style="width:100%; margin-top:8px;">Отклонить с возвратом</button>
+            </form>
+
+            <form method="post" action="{% url 'users_admin:withdrawals_cancel' wr.id %}" class="admin-inline-form">
+              {% csrf_token %}
+              <input type="text" name="reason" class="admin-input" placeholder="Причина отмены">
+              <button type="submit" class="admin-btn admin-btn--ghost" style="width:100%; margin-top:8px;">Отменить с возвратом</button>
+            </form>
+
+          {% elif wr.status == "APPROVED" %}
+            <form method="post" action="{% url 'users_admin:withdrawals_mark_sent' wr.id %}" class="admin-inline-form">
+              {% csrf_token %}
+              <input type="text" name="tx_ref" class="admin-input" placeholder="TX ref / hash / ton:<lt>:<hash> / URL" required>
+              <button type="submit" class="admin-btn admin-btn--primary" style="width:100%; margin-top:8px;">Отметить как SENT</button>
+            </form>
+
+            <form method="post" action="{% url 'users_admin:withdrawals_reject' wr.id %}" class="admin-inline-form">
+              {% csrf_token %}
+              <input type="text" name="reason" class="admin-input" placeholder="Причина отклонения">
+              <button type="submit" class="admin-btn admin-btn--danger" style="width:100%; margin-top:8px;">Отклонить с возвратом</button>
+            </form>
+
+            <form method="post" action="{% url 'users_admin:withdrawals_cancel' wr.id %}" class="admin-inline-form">
+              {% csrf_token %}
+              <input type="text" name="reason" class="admin-input" placeholder="Причина отмены">
+              <button type="submit" class="admin-btn admin-btn--ghost" style="width:100%; margin-top:8px;">Отменить с возвратом</button>
+            </form>
+          {% else %}
+            <div class="admin-empty-state">Для текущего статуса прямые действия недоступны.</div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Связанные CryptoTransaction</h3>
+
+      {% if txs %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Wallet ID</th>
+                <th>Тип</th>
+                <th>Reference</th>
+                <th>Amount Micros</th>
+                <th>Tx Hash</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in txs %}
+                <tr>
+                  <td>{{ tx.wallet_id }}</td>
+                  <td>{{ tx.tx_type }}</td>
+                  <td class="admin-cell-break">{{ tx.reference }}</td>
+                  <td>{{ tx.amount_micros }}</td>
+                  <td class="admin-cell-break">{{ tx.tx_hash|default:"—" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Связанных CryptoTransaction нет.</div>
+      {% endif %}
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Связанные LedgerEntry</h3>
+
+      {% if ledgers %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Wallet ID</th>
+                <th>Kind</th>
+                <th>Reference</th>
+                <th>Side</th>
+                <th>Amount Micros</th>
+                <th>External Tx Hash</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in ledgers %}
+                <tr>
+                  <td>{{ row.wallet_id }}</td>
+                  <td>{{ row.kind }}</td>
+                  <td class="admin-cell-break">{{ row.reference }}</td>
+                  <td>{{ row.side }}</td>
+                  <td>{{ row.amount_micros }}</td>
+                  <td class="admin-cell-break">{{ row.external_tx_hash|default:"—" }}</td>
+                  <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Связанных LedgerEntry нет.</div>
+      {% endif %}
+    </section>
+
+  </div>
+{% endblock %}

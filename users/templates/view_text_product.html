@@ -1,0 +1,397 @@
+
+{% extends "base_sidebar.html" %}
+{% load static %}
+
+{% block title %}{{ product.title }}{% endblock %}
+{% block body_class %}vp-body{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/view_text_product.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/report-modal.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+
+  <div class="vp-page">
+
+    <div class="vp-progress" id="vpProgress"></div>
+
+    <header class="vp-header">
+      <div class="vp-breadcrumbs">
+        <a href="/dashboard/" class="crumb">Ospyral</a>
+        <span class="sep">•</span>
+        <a href="/text-products/catalog/" class="crumb">Text Products Catalog</a>
+        <span class="sep">•</span>
+        <span class="crumb current" aria-current="page">{{ product.title }}</span>
+      </div>
+
+      <h1 class="vp-title">{{ product.title }}</h1>
+
+      <div class="vp-meta">
+        <span class="vp-chip">
+          <span class="chip-dot"></span>
+          {{ product.get_category_display }}
+        </span>
+
+        {% if avg_rating is not None %}
+          <span class="vp-rating" aria-label="Рейтинг {{ avg_rating|floatformat:1 }} из 5">
+            <span class="vp-stars" data-score="{{ avg_rating|floatformat:1 }}" aria-hidden="true"></span>
+            <span class="vp-score">{{ avg_rating|floatformat:1 }}</span>
+          </span>
+        {% endif %}
+
+        <span class="vp-author">
+          Автор:
+          <a href="{% url 'user_profile' product.owner.username %}" class="author-link">{{ product.owner.username }}</a>
+        </span>
+      </div>
+
+      {% if request.user.is_authenticated and request.user != product.owner %}
+        <div class="vp-report-row">
+          <button
+            type="button"
+            class="report-trigger"
+            data-open-report-modal="text"
+            aria-label="Отправить жалобу"
+            title="Отправить жалобу"
+          >
+            🚩
+          </button>
+        </div>
+      {% endif %}
+
+      {% if keywords %}
+        <div class="vp-chip vp-tags" role="list">
+          {% for tag in keywords %}
+            <span role="listitem" class="vp-tag">#{{ tag }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </header>
+
+    <main class="vp-layout">
+      <section class="vp-main">
+        <div class="vp-description card">
+          Описание:
+          <p>{{ product.description|default:"Без описания" }}</p>
+        </div>
+
+        {% if can_view_content %}
+          <section class="block">
+            <h2 class="block-title">Содержимое</h2>
+            <div class="text-content card">
+              {% if can_view_content %}
+                {% if decrypted_content %}
+                  <textarea id="tp-hidden-content" hidden>{{ decrypted_content }}</textarea>
+                  <input type="hidden" id="tp-hidden-pages-meta" value='{{ pages_meta_json|default:"[]"|escapejs }}'>
+                  
+                  <div class="tp-modal-lite" aria-label="Просмотр текста">
+                    <div class="tp-modal__topbar">
+                      <div class="tp-modal__left">
+                        <div class="tp-modal__title">Просмотр текста</div>
+                        <div class="tp-stats">
+                          <span id="tpReadStatPageModal">Стр. 1 / 1</span>
+                          <span class="dot">•</span>
+                          <span id="tpReadStatCharsModal">0</span>
+                          <span class="dot">•</span>
+                          <span id="tpReadStatTotalModal">Всего: 0</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="tp-modal__body">
+                      <aside class="tp-modal__sidebar" id="tpReadSidebarModal">
+                        <div class="tp-sidebar__header">
+                          <div class="tp-sidebar__title">Страницы</div>
+                        </div>
+                        <div class="tp-sidebar__list" id="tpReadPageListModal"></div>
+                      </aside>
+
+                      <section class="tp-modal__content">
+                        <textarea id="tpReadEditor" class="tp-editor tp-editor--readonly" readonly></textarea>
+
+                        <div class="tp-modal__bottombar">
+                          <div class="tp-nav">
+                            <button type="button" class="btn btn-small" id="tpReadPrevModal">←</button>
+                            <button type="button" class="btn btn-small" id="tpReadNextModal">→</button>
+                          </div>
+
+                          <div class="tp-actions">
+                            <span id="tpReadMetaModal" class="tp-read-meta">Стр. 1 / 1</span>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                {% else %}
+                  <p class="vp-empty">Контент пуст или недоступен.</p>
+                {% endif %}
+              {% else %}
+                {% endif %}
+            </div>
+          </section>
+
+          {% if order and escrow.status == "HELD" %}
+            <div class="vp-actions-inline">
+              {% if order and order.product.currency == 'USDT' %}
+                <button id="releaseBtnText"
+                        class="btn btn-primary"
+                        data-orderid="{{ escrow.external_order_id }}"
+                        data-product-id="{{ product.id }}">
+                  Подтвердить покупку (ончейн)
+                </button>
+              {% else %}
+                <form method="post" action="{% url 'confirm_text_order' order_id=order.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-primary">Подтвердить покупку</button>
+                </form>
+              {% endif %}
+
+              <a class="btn btn-ghost bt-wide" href="{% url 'refunds_hub' %}?type=text&order={{ order.id }}">Возврат</a>
+            </div>
+          {% else %}
+            <p class="muted">Действия недоступны: заказ уже обработан.</p>
+          {% endif %}
+
+        {% else %}
+          <div class="tp-locked-preview card" id="tpLockedPreview" aria-label="Предпросмотр содержимого">
+            <canvas id="tpLockedStars" class="tp-locked-preview__bg" aria-hidden="true"></canvas>
+            <div class="tp-locked-preview__aurora" aria-hidden="true"></div>
+
+            <div class="tp-locked-preview__overlay">
+              <div class="tp-locked-preview__lock">🔒</div>
+              <div class="tp-locked-preview__cta-text">
+                Необходимо приобрести продукт, чтобы открыть доступ
+              </div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if has_purchased and request.user != product.owner %}
+          <div class="vp-ratebox card">
+            <h3>Оценить продукт</h3>
+            {% if user_rating %}
+              <div class="vp-rated">
+                <span class="me">Ваша оценка:</span> {{ user_rating }} / 5 ★
+              </div>
+            {% else %}
+              <form method="post" action="{% url 'rate_text_product' product.id %}">
+                {% csrf_token %}
+                <div class="stars-input">
+                  {% for i in "12345" %}
+                    <input id="r{{ forloop.counter }}" type="radio" name="rating" value="{{ forloop.counter }}" required>
+                    <label for="r{{ forloop.counter }}" data-val="{{ forloop.counter }}" title="{{ forloop.counter }} из 5"></label>
+                  {% endfor %}
+                </div>
+                <div class="actions">
+                  <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+                </div>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      
+      </section>
+
+      <aside class="vp-aside" id="buy">
+        <div class="vp-pricecard card">
+
+          <div class="vp-pricewrap">
+            <span class="vp-label">Стоимость</span>
+            <div class="vp-price-line">
+              <span class="vp-price">{{ product.price|floatformat:2 }}</span>
+              <span class="vp-cur">{{ product.get_currency_display }}</span>
+            </div>
+          </div>
+
+          <div class="vp-quick">
+            {% if not can_view_content and request.user != product.owner and not has_purchased and product.is_active %}
+              {% if product.currency == 'USDT' %}
+                <button id="buyBtnUSDT" class="btn btn-primary" data-product-id="{{ product.id }}">
+                  Купить за {{ product.price|floatformat:2 }} {{ product.get_currency_display }}
+                </button>
+              {% else %}
+                <a class="btn btn-primary"
+                  href="{% url 'confirm_text_purchase' product.id %}">
+                  Приобрести за {{ product.price|floatformat:2 }} {{ product.get_currency_display }}
+                </a>
+              {% endif %}
+            {% elif has_purchased %}
+              <span class="vp-owned">Уже куплено</span>
+            {% elif not product.is_active %}
+              <span class="vp-unavailable">Товар снят с продажи</span>
+            {% endif %}
+
+            {% if can_view_content %}
+              <div class="vp-read-cta">
+                <button type="button" class="btn btn-primary btn-wide" id="openReadModalBtn">
+                  Открыть
+                </button>
+                <a class="btn btn-ghost btn-wide" href="{% url 'download_text' product.id %}">Скачать</a>
+              </div>
+            {% endif %}
+
+            <ul class="vp-trust">
+              <li> Моментальный доступ к материалу</li>
+              <li> 48 часов — защита покупателя</li>
+              <li> Возможность скачать продукт</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="vp-stickybar">
+          <div class="price-min">
+            <span class="val">{{ product.price|floatformat:2 }}</span>
+            <span class="cur">{{ product.get_currency_display }}</span>
+          </div>
+          {% if not can_view_content and request.user != product.owner and not has_purchased and product.is_active %}
+            {% if product.currency == 'USDT' %}
+              <button id="buyBtnUSDTm" class="btn btn-primary btn-wide" data-product-id="{{ product.id }}">Купить</button>
+            {% else %}
+              <a class="btn btn-primary btn-wide"
+                href="{% url 'confirm_text_purchase' product.id %}">
+                Купить
+              </a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </aside>
+    </main>
+
+  </div>
+
+  <script src="{% static 'js/view_text_product.js' %}" defer></script>
+  <script src="{% static 'js/product_view_bg.js' %}" defer></script>
+  {% if not can_view_content %}
+    <script src="{% static 'js/text_locked_preview_bg.js' %}" defer></script>
+  {% endif %}
+
+
+  {% if can_view_content and decrypted_content %}
+  <div class="tp-read-modal" id="tpReadModal" aria-hidden="true">
+    <div class="tp-read-modal__overlay" data-read-close="1"></div>
+
+    <div class="tp-read-modal__panel" role="dialog" aria-modal="true" aria-labelledby="tpReadModalTitle">
+      <div class="tp-modal-lite tp-modal-lite--fullscreen" aria-label="Просмотр текста">
+        <div class="tp-modal__topbar">
+          <div class="tp-modal__left">
+            <div class="tp-modal__title" id="tpReadModalTitle">Просмотр текста</div>
+            <div class="tp-stats">
+              <span id="tpReadStatPage">Стр. 1 / 1</span>
+              <span class="dot">•</span>
+              <span id="tpReadStatChars">0</span>
+              <span class="dot">•</span>
+              <span id="tpReadStatTotal">Всего: 0</span>
+            </div>
+          </div>
+
+          <div class="tp-modal__right">
+            <button type="button" class="btn btn-small" id="tpReadClose">Закрыть</button>
+          </div>
+        </div>
+
+        <div class="tp-modal__body">
+          <aside class="tp-modal__sidebar" id="tpReadSidebar">
+            <div class="tp-sidebar__header">
+              <div class="tp-sidebar__title">Страницы</div>
+            </div>
+            <div class="tp-sidebar__list" id="tpReadPageList"></div>
+          </aside>
+
+          <section class="tp-modal__content">
+            <textarea id="tpReadEditorModal" class="tp-editor tp-editor--readonly" readonly></textarea>
+
+            <div class="tp-modal__bottombar">
+              <div class="tp-nav">
+                <button type="button" class="btn btn-small" id="tpReadPrev">←</button>
+                <button type="button" class="btn btn-small" id="tpReadNext">→</button>
+              </div>
+
+              <div class="tp-actions">
+                <span id="tpReadMeta" class="tp-read-meta">Стр. 1 / 1</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if request.user.is_authenticated and request.user != product.owner %}
+    <div class="report-modal" id="reportTextModal" hidden>
+      <div class="report-modal__backdrop" data-close-report-modal></div>
+
+      <div class="report-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="reportTextTitle">
+        <button type="button" class="report-modal__close" aria-label="Закрыть" data-close-report-modal>×</button>
+
+        <div class="report-modal__head">
+          <div class="report-modal__eyebrow">Модерация</div>
+          <h3 class="report-modal__title" id="reportTextTitle">Пожаловаться на текстовый продукт</h3>
+          <p class="report-modal__subtitle">
+            Жалоба будет отправлена модерации на продукт <b>{{ product.title }}</b>.
+          </p>
+        </div>
+
+        <form method="post" action="{% url 'report_text_product' product.id %}" class="report-form">
+          {% csrf_token %}
+
+          <div class="report-form__group">
+            <label for="report-text-reason">Причина</label>
+            <select id="report-text-reason" name="reason_code" class="report-input" required>
+              <option value="">Выберите причину</option>
+              <option value="SPAM">Спам</option>
+              <option value="SCAM">Мошенничество</option>
+              <option value="HARASSMENT">Оскорбления / травля</option>
+              <option value="IMPERSONATION">Выдаёт себя за другого</option>
+              <option value="COPYRIGHT">Нарушение авторских прав</option>
+              <option value="NSFW">Недопустимый 18+ контент</option>
+              <option value="PROHIBITED_CONTENT">Запрещённый контент</option>
+              <option value="MISLEADING">Обман / вводит в заблуждение</option>
+              <option value="OTHER">Другое</option>
+            </select>
+          </div>
+
+          <div class="report-form__group">
+            <label for="report-text-message">Комментарий</label>
+            <textarea
+              id="report-text-message"
+              name="message"
+              class="report-input report-input--textarea"
+              rows="5"
+              maxlength="1000"
+              placeholder="Кратко опишите проблему"
+            ></textarea>
+          </div>
+
+          <div class="report-form__actions">
+            <button type="button" class="btn btn-ghost" data-close-report-modal>
+              Отмена
+            </button>
+            <button type="submit" class="btn btn-primary">
+              Отправить жалобу
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  <script src="{% static 'js/report-modal.js' %}" defer></script>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'vendor/ethers-6.13.1.min.js' %}" defer></script>
+  <script src="{% static 'js/csrf.js' %}" defer></script>
+  <script src="{% static 'js/view_text_product.js' %}" defer></script>
+  <script src="{% static 'js/product_view_bg.js' %}" defer></script>
+  {% if not can_view_content %}
+    <script src="{% static 'js/text_locked_preview_bg.js' %}" defer></script>
+  {% endif %}
+  <script src="{% static 'js/report-modal.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,38 @@
+{
+  "reference": "Original ospyral-beta templates and static assets with the same isolated demo data",
+  "viewport": [
+    1440,
+    1050
+  ],
+  "matching_layouts": [
+    "/",
+    "/login/",
+    "/register/",
+    "/dashboard/",
+    "/text-products/catalog/",
+    "/artwork/store/",
+    "/edit_profile/",
+    "/portfolio/",
+    "/create/",
+    "/settings/",
+    "/wallets/",
+    "/text-products/public/1/",
+    "/artwork/1/",
+    "/buy/text/1/confirm/"
+  ],
+  "checked": "DOM element geometry and computed font/color/background styles; deterministic animation frame",
+  "browser_flow": [
+    "reader login",
+    "native form test purchase",
+    "original server-rendered receipt",
+    "original product page",
+    "original reader",
+    "purchases"
+  ],
+  "mobile_viewport": [
+    390,
+    844
+  ],
+  "javascript_errors": [],
+  "failed_local_responses": []
+}

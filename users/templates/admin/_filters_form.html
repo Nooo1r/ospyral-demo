@@ -1,0 +1,53 @@
+<form method="get" class="admin-card admin-filters">
+  <div class="admin-filters__grid">
+    <div class="admin-field">
+      <label class="admin-label" for="filter-q">Поиск</label>
+      <input id="filter-q" name="q" value="{{ q }}" placeholder="Заголовок / описание" class="admin-input">
+    </div>
+
+    <div class="admin-field">
+      <label class="admin-label" for="filter-owner">Автор</label>
+      <input id="filter-owner" name="owner" value="{{ owner }}" placeholder="username" class="admin-input">
+    </div>
+
+    <div class="admin-field">
+      <label class="admin-label" for="filter-status">Статус</label>
+      <select id="filter-status" name="status" class="admin-select">
+        <option value="all" {% if status == "all" %}selected{% endif %}>Все</option>
+        <option value="pending" {% if status == "pending" %}selected{% endif %}>Ожидает</option>
+        <option value="approved" {% if status == "approved" %}selected{% endif %}>Одобрено</option>
+        <option value="rejected" {% if status == "rejected" %}selected{% endif %}>Отклонено</option>
+      </select>
+    </div>
+
+    <div class="admin-field">
+      <label class="admin-label" for="filter-currency">Валюта</label>
+      <select id="filter-currency" name="currency" class="admin-select">
+        <option value="" {% if not currency %}selected{% endif %}>Все</option>
+        <option value="OSP" {% if currency == "OSP" %}selected{% endif %}>OSP</option>
+        <option value="TON" {% if currency == "TON" %}selected{% endif %}>TON</option>
+        <option value="USDT" {% if currency == "USDT" %}selected{% endif %}>USDT</option>
+      </select>
+    </div>
+
+    <div class="admin-field">
+      <label class="admin-label" for="filter-visibility">Видимость</label>
+      <select id="filter-visibility" name="visibility" class="admin-select">
+        <option value="all" {% if visibility == "all" %}selected{% endif %}>Все</option>
+        <option value="public" {% if visibility == "public" %}selected{% endif %}>Публичные</option>
+        <option value="hidden" {% if visibility == "hidden" %}selected{% endif %}>Скрытые</option>
+        <option value="deleted" {% if visibility == "deleted" %}selected{% endif %}>Удалённые</option>
+        <option value="blocked" {% if visibility == "blocked" %}selected{% endif %}>Заблокированные</option>
+        <option value="inactive" {% if visibility == "inactive" %}selected{% endif %}>Неактивные</option>
+        {% if allow_out_of_stock %}
+          <option value="out_of_stock" {% if visibility == "out_of_stock" %}selected{% endif %}>Нет копий</option>
+        {% endif %}
+      </select>
+    </div>
+  </div>
+
+  <div class="admin-actions">
+    <button class="admin-btn admin-btn--primary" type="submit">Применить</button>
+    <a href="?" class="admin-btn admin-btn--ghost">Сбросить</a>
+  </div>
+</form>

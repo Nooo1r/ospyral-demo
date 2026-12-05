@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>{% if is_permanent %}Аккаунт заблокирован{% else %}Доступ ограничен{% endif %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="{% static 'css/banned.css' %}">
+</head>
+<body>
+  <main class="ban-page">
+    <section class="card" role="alertdialog" aria-labelledby="ban-title" aria-describedby="ban-desc">
+      <div class="glow glow-1"></div>
+      <div class="glow glow-2"></div>
+
+      <header class="head">
+        <div class="icon-wrap" aria-hidden="true">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 3l7 3v5c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-3z" stroke-width="1.5"/>
+              <path d="M9.5 12.5l1.7 1.7 3.3-4" stroke-width="1.5"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="head-copy">
+          <span class="eyebrow">Ospyral Security</span>
+          <h1 id="ban-title">
+            {% if is_permanent %}
+              Аккаунт заблокирован
+            {% else %}
+              Ваш доступ временно ограничен
+            {% endif %}
+          </h1>
+
+          <p id="ban-desc" class="subtitle">
+            {% if is_permanent %}
+              Доступ к аккаунту ограничен бессрочно.
+            {% else %}
+              Доступ к аккаунту ограничен до окончания срока блокировки.
+            {% endif %}
+          </p>
+        </div>
+      </header>
+
+      <div class="hr"></div>
+
+      <section class="info-grid">
+        <div class="info-card reason-card">
+          <div class="label">Причина</div>
+          <div class="value reason-text">
+            {{ reason|default:"Нарушение правил платформы" }}
+          </div>
+        </div>
+
+        <div class="info-card status-card">
+          <div class="label">Статус</div>
+
+          {% if is_permanent %}
+            <div class="value danger">Блокировка без срока</div>
+            <div class="meta">Разблокировка возможна только решением администрации.</div>
+          {% else %}
+            <div class="value accent">Временная блокировка</div>
+            <div class="meta">
+              До:
+              <strong>
+                {% if ban_until %}
+                  {{ ban_until|date:"d.m.Y H:i" }}
+                {% else %}
+                  —
+                {% endif %}
+              </strong>
+            </div>
+
+            <div class="timer" aria-live="polite" data-ban-until="{{ ban_until_iso }}">
+              <span class="timer-label">До разблокировки</span>
+              <strong id="countdown">—:—:—</strong>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <div class="hr"></div>
+
+      <section class="actions">
+        <form class="action-item action-form" method="post" action="{% url 'logout_view' %}">
+          {% csrf_token %}
+          <button class="btn btn-primary" type="submit">Выйти из аккаунта</button>
+        </form>
+
+        <a class="btn btn-secondary action-item" href="{% url 'rules_overview' %}">Правила платформы</a>
+        <a class="btn btn-secondary action-item" href="{% url 'support' %}">Поддержка</a>
+      </section>
+
+      <p class="hint">
+        Если вы считаете, что ограничение было выдано по ошибке, обратитесь в поддержку и укажите ваш email,
+        причину и дату блокировки.
+      </p>
+    </section>
+  </main>
+
+  {% if not is_permanent and ban_until_iso %}
+    <script src="{% static 'js/banned.js' %}" defer></script>
+  {% endif %}
+</body>
+</html>

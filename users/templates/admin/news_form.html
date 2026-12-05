@@ -1,0 +1,76 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}{% if object %}Редактировать новость{% else %}Создать новость{% endif %}{% endblock %}
+{% block page_title %}{% if object %}Редактировать новость{% else %}Создать новость{% endif %}{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Управление новостями платформы</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <form method="post" class="admin-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="admin-alert admin-alert--danger">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div class="admin-field">
+          <label class="admin-label" for="id_title">Заголовок</label>
+          {{ form.title }}
+          {% if form.title.errors %}
+            <div class="admin-form-error">{{ form.title.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="admin-field">
+          <label class="admin-label" for="id_content">Содержание</label>
+          {{ form.content }}
+          {% if form.content.errors %}
+            <div class="admin-form-error">{{ form.content.errors.0 }}</div>
+          {% endif %}
+          <div class="admin-help-text">
+            Поддерживаются переносы строк. Для новых абзацев оставляй пустую строку.
+          </div>
+        </div>
+
+        <div class="admin-form-grid admin-form-grid--two">
+          <div class="admin-field">
+            <label class="admin-label" for="id_published_at">Дата публикации</label>
+            {{ form.published_at }}
+            {% if form.published_at.errors %}
+              <div class="admin-form-error">{{ form.published_at.errors.0 }}</div>
+            {% endif %}
+            <div class="admin-help-text">
+              Если отметить публикацию и указать будущую дату, новость станет запланированной.
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label" for="id_is_published">Статус</label>
+            <label class="admin-checkbox">
+              {{ form.is_published }}
+              <span>Опубликована</span>
+            </label>
+            {% if form.is_published.errors %}
+              <div class="admin-form-error">{{ form.is_published.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--primary">Сохранить</button>
+          <a class="admin-btn admin-btn--ghost" href="{% url 'users_admin:news_list' %}">Отмена</a>
+
+          {% if object %}
+            <a class="admin-btn admin-btn--danger admin-actions__push" href="{% url 'users_admin:news_delete' object.id %}">
+              Удалить
+            </a>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

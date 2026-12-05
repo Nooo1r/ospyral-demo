@@ -1,0 +1,292 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+{% block title %}Кошельки{% endblock %}
+
+{% block body_class %}wallets-page{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell">
+  <div class="wallets-layout">
+
+    <header class="wallets-hero glass-panel">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Финансовый центр аккаунта</p>
+          <h1 class="wallets-hero__title">Кошельки</h1>
+          <p class="wallets-hero__subtitle">
+            Все балансы, пополнения, выводы и история операций — в одном месте.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__stats">
+        <div class="wallets-stat wallets-stat--accent">
+          <span class="wallets-stat__label">Кошельки</span>
+          <strong class="wallets-stat__value">{{ wallets|length }}</strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Пополнения</span>
+          <strong class="wallets-stat__value">
+            {% if deposits_enabled %}Вкл{% else %}Выкл{% endif %}
+          </strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Выводы</span>
+          <strong class="wallets-stat__value">
+            {% if withdrawals_enabled %}Вкл{% else %}Выкл{% endif %}
+          </strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Заявки</span>
+          <strong class="wallets-stat__value">{{ withdraw_requests|length }}</strong>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'donate_osp' %}" class="wallets-btn wallets-btn--gold">Купить OSP</a>
+          <a href="{% url 'ledger_history' %}" class="wallets-btn wallets-btn--dark">История</a>
+        </div>
+
+        <div class="wallets-shortcuts wallets-shortcuts--secondary">
+          <a href="{% url 'my_sales' %}" class="wallets-btn wallets-btn--dark">Продажи</a>
+          <a href="{% url 'my_purchases' %}" class="wallets-btn wallets-btn--dark">Покупки</a>
+          <a href="{% url 'vip_plans' %}" class="wallets-btn wallets-btn--dark">VIP-планы</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full">
+      <section class="wallet-grid-section">
+        <div class="section-head">
+          <h2 class="section-title">Мои кошельки</h2>
+          <p class="section-subtitle">Три основные валюты платформы с быстрыми действиями.</p>
+        </div>
+
+        <div class="wallet-grid wallet-grid--three">
+          {% for w in wallets %}
+          <article class="wallet-card wallet-card--{{ w.currency|lower }}">
+            <div class="wallet-card__head">
+              <div>
+                <div class="wallet-card__title">{{ w.currency }} · Баланс</div>
+                <div class="wallet-amount">
+                  <span class="amount">{{ w.available_decimal|floatformat:2 }}</span>
+                  <span class="ccy">{{ w.currency }}</span>
+                </div>
+              </div>
+            </div>
+
+            {% if w.currency == "TON" %}
+            <div class="wallet-address">
+              <div class="label">Подключенный кошелёк</div>
+              {% if ton_external_wallet and ton_external_wallet.address %}
+                <div class="row">
+                  <code id="addr-{{ w.currency }}" class="wallet-card__address">{{ ton_external_wallet.address }}</code>
+                  <button class="btn copy" type="button" data-copy="#addr-{{ w.currency }}">Скопировать</button>
+                </div>
+                <div class="subnote wallet-note-success">Кошелёк подтверждён через TON Connect.</div>
+              {% else %}
+                <div class="subnote">TON-кошелёк пока не привязан.</div>
+              {% endif %}
+            </div>
+            {% elif w.currency == "USDT" %}
+            <div class="wallet-address">
+              <div class="label">О кошельке</div>
+              <div class="subnote">
+                Баланс USDT внутри платформы. Вывод выполняется на TON-адрес.
+              </div>
+            </div>
+            {% else %}
+            <div class="wallet-address">
+              <div class="label">О кошельке</div>
+              <div class="subnote">
+                Внутренний баланс платформы для оплаты и покупки цифровых продуктов.
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="quick-actions">
+              <div class="qa-buttons">
+                {% if w.currency == 'OSP' %}
+                  <a href="{% url 'donate_osp' %}" class="btn primary">Купить OSP</a>
+                {% elif w.currency == 'TON' %}
+                  <a href="{% url 'wallets_deposit_ton' %}" class="btn primary">Пополнить</a>
+
+                  {% if ton_external_wallet and ton_external_wallet.address %}
+                    <button id="btn-tonconnect-unlink" type="button" class="btn ghost">Отвязать TON</button>
+                  {% else %}
+                    <button id="btn-tonconnect-open" type="button" class="btn ghost">Привязать TON</button>
+                  {% endif %}
+
+                  <a href="{% url 'wallets_withdraw' %}" class="btn">Вывести</a>
+                {% elif w.currency == 'USDT' %}
+                  {% if usdt_verification_ready %}
+                    <a href="{% url 'wallets_deposit_usdt' %}" class="btn primary">Пополнить</a>
+                  {% else %}
+                    <button type="button" class="btn primary" disabled title="USDT verification is not configured on server.">Пополнить</button>
+                  {% endif %}
+                  <a href="{% url 'wallets_withdraw' %}" class="btn">Вывести</a>
+                {% endif %}
+              </div>
+
+              {% if w.currency == 'TON' %}
+                <div id="tonconnect-status" class="subnote" style="margin-top:10px"></div>
+              {% endif %}
+
+
+              {% if w.currency == 'OSP' %}
+              <div class="qa-presets">
+                <div class="label">Быстрое пополнение</div>
+                <div class="preset-row">
+                  {% for p in deposit_presets %}
+                  <form method="get" action="{% url 'donate_osp' %}">
+                    <input type="hidden" name="amount" value="{{ p }}">
+                    <button class="btn ghost" type="submit">+{{ p }} OSP</button>
+                  </form>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="wallets-info-grid wallets-info-grid--single">
+        <div class="wallets-side-card glass-panel">
+          <div class="wallets-side-card__head">
+            <h3 class="wallets-side-card__title">Статус операций</h3>
+          </div>
+
+          <div class="wallets-info-list">
+            <div class="wallets-info-item">
+              <span>Пополнения</span>
+              <strong>{% if deposits_enabled %}включены{% else %}отключены{% endif %}</strong>
+            </div>
+            <div class="wallets-info-item">
+              <span>Выводы</span>
+              <strong>{% if withdrawals_enabled %}включены{% else %}отключены{% endif %}</strong>
+            </div>
+            <div class="wallets-info-item">
+              <span>Минимум TON</span>
+              <strong>{{ withdraw_min_ton|floatformat:2 }} TON</strong>
+            </div>
+            <div class="wallets-info-item">
+              <span>Лимит TON за 24ч</span>
+              <strong>{{ withdraw_daily_limit_ton|floatformat:2 }} TON</strong>
+            </div>
+            <div class="wallets-info-item">
+              <span>Минимум USDT</span>
+              <strong>{{ withdraw_min_usdt|floatformat:2 }} USDT</strong>
+            </div>
+            <div class="wallets-info-item">
+              <span>Лимит USDT за 24ч</span>
+              <strong>{{ withdraw_daily_limit_usdt|floatformat:2 }} USDT</strong>
+            </div>
+          </div>
+
+          <p class="subnote wallets-info-footnote">
+            {% if withdraw_require_2fa %}Для вывода нужно подтверждение по email.{% endif %}
+            {% if withdraw_cooldown_hours %} Для новых аккаунтов вывод открывается через {{ withdraw_cooldown_hours }} часа после регистрации.{% endif %}
+          </p>
+        </div>
+
+      </section>
+
+      <section class="wallets-history-block">
+        <div class="section-head">
+          <h2 class="section-title">Мои заявки на вывод</h2>
+          <p class="section-subtitle">Последние заявки и их текущий статус.</p>
+        </div>
+
+        <div class="glass-panel wallets-panel">
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Дата</th>
+                  <th>Сумма</th>
+                  <th>Адрес</th>
+                  <th>Статус</th>
+                  <th>tx_ref</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for wr in withdraw_requests %}
+                  <tr>
+                    <td>#{{ wr.id }}</td>
+                    <td>{{ wr.created_at|date:"d.m.Y H:i" }}</td>
+                    <td><strong>{{ wr.amount|floatformat:2 }} {{ wr.currency }}</strong></td>
+                    <td>
+                      <div style="display:flex; gap:8px; align-items:center; max-width:360px;">
+                        <code id="wr-addr-{{ wr.id }}"
+                              style="display:inline-block; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                          {{ wr.to_address }}
+                        </code>
+                        <button class="btn copy" type="button" data-copy="#wr-addr-{{ wr.id }}">Скопировать</button>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="wr-badge" data-wr-status="{{ wr.status }}">{{ wr.status }}</span>
+                    </td>
+                    <td>
+                      {% if wr.status == "SENT" or wr.status == "CONFIRMED" %}
+                        {% if wr.tx_ref %}
+                          <code id="wr-tx-{{ wr.id }}"
+                                style="display:inline-block; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                            {{ wr.tx_ref }}
+                          </code>
+                        {% else %}
+                          —
+                        {% endif %}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="6" class="subnote">Заявок пока нет.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+  </div>
+</div>
+{% endblock %}
+
+
+
+{% block extra_js %}
+<script nonce="{{ request.csp_nonce }}">
+  window.WALLETS_CONFIG = {
+    csrfToken: "{{ csrf_token|escapejs }}",
+    tonConnectManifestUrl: "{{ tonconnect_manifest_url|escapejs }}",
+    tonConnectPayloadUrl: "{% url 'wallet_connect_ton_payload' %}",
+    tonConnectVerifyUrl: "{% url 'wallet_connect_ton_proof_verify' %}",
+    tonConnectUnlinkUrl: "{% url 'wallet_connect_ton_unlink' %}",
+    tonConnectExpectedNetwork: "{{ tonconnect_network|escapejs }}"
+  };
+</script>
+
+<script src="https://unpkg.com/@tonconnect/ui@2.4.3/dist/tonconnect-ui.min.js" defer></script>
+<script src="{% static 'js/csrf.js' %}" defer></script>
+<script src="{% static 'js/wallets_common.js' %}" defer></script>
+<script src="{% static 'js/wallets_tonconnect.js' %}" defer></script>
+<script src="{% static 'js/wallets_style.js' %}" defer></script>
+{% endblock %}
+
+
+

@@ -1,0 +1,42 @@
+{% load static %}
+{% load i18n %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ospyral — пространство потрясающих идей</title>
+  <link rel="icon" type="image/png" href="{% static 'images/favinspyral.png' %}">
+  <link rel="stylesheet" href="{% static 'css/home.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+</head>
+
+<body>
+
+  <main class="stage" role="main">
+    <div class="bg-wrap" aria-hidden="true">
+      <canvas id="field"></canvas>
+      <canvas id="links"></canvas>
+      <div class="aurora"></div>
+    </div>
+
+    <section class="hero">
+      <div class="center">
+        <div class="eyebrow">Пространство реализации идей и навыков</div>
+        <h1 class="title">Монетизируйте творческие и научные идеи в <span class="gold">Ospyral</span></h1>
+        <p class="subtitle">Одна идея — один продукт. Качество — основа роста. <br>Загружайте текстовые и визуальные работы и продавайте их.</p>
+        <div class="actions">
+          <a class="btn primary magnet" href="{% url 'register' %}">Создать аккаунт</a>
+          <a class="btn magnet" href="{% url 'login' %}">Войти</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+<script defer src="{% static 'js/home.js' %}"></script>
+
+</body>
+</html>

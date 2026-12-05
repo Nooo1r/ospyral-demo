@@ -1,0 +1,9 @@
+Django==5.2.9
+Pillow==12.1.0
+cryptography==46.0.3
+django-widget-tweaks==1.5.0
+django-crispy-forms==2.5
+crispy-bootstrap5==2025.6
+django-csp==4.0
+bleach==6.3.0
+pyotp==2.9.0

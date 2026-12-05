@@ -1,0 +1,18 @@
+{% load static %}
+
+{% if messages %}
+  <div class="toast-stack" role="region" aria-label="Уведомления">
+    {% for message in messages %}
+      <div class="toast toast-{{ message.tags|default:'info' }}"
+           data-duration="5000"
+           data-href="{% url 'notifications_list' %}"
+           role="status"
+           aria-live="polite"
+           tabindex="0">
+        <div class="toast__content">{{ message }}</div>
+        <button class="toast__close" type="button" aria-label="Закрыть уведомление">×</button>
+        <div class="toast__timer" aria-hidden="true"></div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

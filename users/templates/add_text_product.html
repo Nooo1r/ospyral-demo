@@ -1,0 +1,286 @@
+{% load static %}
+{% load static widget_tweaks %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавить текстовую продукцию</title>
+    <link rel="stylesheet" href="{% static 'css/add_text_product.css' %}">
+</head>
+<body>
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+    <div class="dashboard">
+        <main class="content">
+            <h1>Новый текстовый продукт</h1>
+            <form method="post" class="add-product-form">
+            {% csrf_token %}
+
+            <div class="form-group">
+              <label for="id_title">Название …</label>
+              {{ form.title|add_class:"" |attr:"aria-describedby=id_title_help id_title_err" }}
+              
+              <small id="id_title_help">5–60 символов, уникально и понятно.</small>
+              <div class="clear-icon" data-target="id_title">🗑️ Очистить</div>
+              {% if form.title.errors %}<div id="id_title_err" class="error">{{ form.title.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_description">
+                  Краткое описание
+                  <span class="tooltip-icon" data-tooltip="Опишите продукт так, чтобы заинтересовать читателя с первых слов."></span>
+                </label>
+                {{ form.description }}
+                <div class="clear-icon" data-target="id_description">🗑️ Очистить</div>
+                {% if form.description.errors %}
+                    <div class="error">{{ form.description.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_category">
+                  Категория
+                  <span class="tooltip-icon" data-tooltip="Выберите, к какому жанру или формату относится Ваш продукт."></span>
+                </label>
+                {{ form.category }}
+                <div id="nsfw-warning"
+                    class="warning-text"
+                    style="display:none;
+                            color: red;
+                            font-size: 0.9em;
+                            margin-top: 4px;">
+                  Внимание: вы выбрали NSFW-категорию. Убедитесь, что содержимое соответствует правилам.
+                </div>
+            </div>
+
+            <div class="form-group">
+              <label for="id_currency">
+                Валюта
+                <span class="tooltip-icon" data-tooltip="Валюта, в которой вы хотите получить оплату."></span>
+              </label>
+              {{ form.currency|attr:"id:id_currency" }}
+            </div>
+
+            <div class="form-group">
+                <label for="id_price">
+                  Цена
+                  <span class="tooltip-icon" data-tooltip="Установите цену, соответствующую ценности материала."></span>
+                </label>
+                <div class="price-field">
+                {{ form.price }}
+                {% for error in form.price.errors %}
+                  <div class="text-danger">{{ error }}</div>
+                {% endfor %}
+                    <span id="currency-symbol" class="currency-symbol">$</span>
+                </div>
+                <div id="price-warning" class="warning-text" style="display:none;
+                    color: var(--bronze); font-size:0.9em; margin-top:4px;">
+                    Минимальная стоимость — 5 USDT.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="id_keywords">
+                  Теги
+                  <span class="tooltip-icon" data-tooltip="Ключевые слова для поиска. Вводите через #, не более 10."></span>
+                </label>
+                {{ form.keywords }}
+                <div class="clear-icon" data-target="id_keywords">🗑️ Очистить</div>
+                <small>Нажмите пробел, чтобы начать новый тег. Не более 10.</small>
+                <div id="tag-warning" class="warning-text" style="
+                    display:none;
+                    color:#cd7f32; 
+                    font-size:0.9em; 
+                    margin-top:4px;">
+                    Нельзя вводить более 10 тегов.
+                </div>
+                <div id="tag-length-warning" class="warning-text" style="
+                        display:none;
+                        color:#cd7f32;
+                        font-size:0.9em;
+                        margin-top:4px;">
+                    Каждый тег должен быть от 3 до 30 символов.
+                </div>
+                {% if form.keywords.errors %}
+                    <div class="error">{{ form.keywords.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+
+            
+            <div class="form-group">
+                <label for="open-editor">
+                  Содержание текста
+                  <span class="tooltip-icon" data-tooltip="Основной текст продукта. Используйте страницы для структуры."></span>
+                </label>
+
+                <div class="tp-editor-launch">
+                  <div class="tp-editor-launch__row">
+                    <button type="button" class="btn" id="open-editor" aria-controls="tpModal">
+                      Открыть редактор
+                    </button>
+
+                    <div class="tp-editor-launch__meta">
+                      <span id="tp-pages-meta">Страниц: 1</span>
+                      <span class="dot">•</span>
+                      <span id="tp-chars-meta">Символов: 0</span>
+                    </div>
+                  </div>
+
+                  <div class="tp-editor-launch__hint">
+                    Текст редактируется в отдельном окне.
+                  </div>
+                </div>
+
+                <input type="hidden" name="content" id="id_content" value="{{ form.content.value|default:'' }}">
+                <input type="hidden" name="pages" id="id_pages" value="{{ form.pages.value|default:'1' }}">
+                <input type="hidden" name="pages_meta" id="id_pages_meta" value="{{ form.pages_meta.value|default:'[]' }}">
+                
+                {% if form.pages.errors %}
+                  <div class="error">{{ form.pages.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <section class="section legal-section">
+              <h2 class="section-title">Юридическое подтверждение</h2>
+
+              <div class="form-group legal-confirm">
+                <label class="checkbox">
+                  {{ form.author_confirms_responsibility }}
+                  <span>
+                    Я подтверждаю, что полностью несу ответственность за содержание
+                    и последствия публикации данного продукта, включая соблюдение
+                    законодательства и правил платформы Ospyral.
+                  </span>
+                </label>
+                {% if form.author_confirms_responsibility.errors %}
+                  <div class="form-error">
+                    {{ form.author_confirms_responsibility.errors.0 }}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="form-group legal-confirm">
+                <label class="checkbox">
+                  {{ form.author_confirms_originality }}
+                  <span>
+                    Я подтверждаю, что размещаемый продукт является оригинальным
+                    или используется на законных основаниях и его публикация
+                    не нарушает авторские и смежные права третьих лиц.
+                  </span>
+                </label>
+                {% if form.author_confirms_originality.errors %}
+                  <div class="form-error">
+                    {{ form.author_confirms_originality.errors.0 }}
+                  </div>
+                {% endif %}
+              </div>
+            </section>
+
+
+            <div class="form-buttons">
+
+              <button type="submit" name="submit_review" class="btn-save">
+                Сохранить и отправить на проверку
+              </button>
+
+              <button type="submit" name="save_later" class="btn-cancel">
+                Завершить позже
+              </button>
+            </div>
+            </form>
+        </main>
+    </div>
+
+  <div class="tp-modal" id="tpModal" aria-hidden="true">
+    <div class="tp-modal__overlay" data-close="1"></div>
+
+    <div class="tp-modal__panel" role="dialog" aria-modal="true" aria-labelledby="tpModalTitle">
+      <div class="tp-modal__topbar">
+        <div class="tp-modal__left">
+          <div class="tp-modal__title" id="tpModalTitle">Редактор текста</div>
+          <div class="tp-stats">
+            <span id="tpStatPage">Стр. 1 / 1</span>
+            <span class="dot">•</span>
+            <span id="tpStatChars">0 / 2500</span>
+            <span class="dot">•</span>
+            <span id="tpStatTotal">Всего: 0</span>
+          </div>
+        </div>
+
+        <div class="tp-modal__right">
+          <div class="tp-toolbar">
+
+            <select id="tpFontSize">
+                <option value="14">14px</option>
+                <option value="16" selected>16px</option>
+                <option value="18">18px</option>
+                <option value="20">20px</option>
+                <option value="24">24px</option>
+            </select>
+
+            <div class="tp-align">
+              <button type="button" class="btn btn-small" data-align="left" title="По левому краю">←</button>
+              <button type="button" class="btn btn-small" data-align="center" title="По центру">⇔</button>
+              <button type="button" class="btn btn-small" data-align="right" title="По правому краю">→</button>
+            </div>
+
+            <button type="button" class="btn btn-small" id="tpAddPageTop" title="Добавить страницу">+ Стр</button>
+            <button type="button" class="btn btn-small danger" id="tpClose" title="Закрыть">Закрыть</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tp-modal__body">
+        <aside class="tp-modal__sidebar" id="tpSidebar">
+          <div class="tp-sidebar__header">
+            <div class="tp-sidebar__title">Страницы</div>
+            <button type="button" class="btn btn-small is-primary" id="tpAddPage">+ Добавить</button>
+          </div>
+          <div class="tp-sidebar__list" id="tpPageList"></div>
+        </aside>
+
+        <section class="tp-modal__content">
+          <textarea id="tpEditor" class="tp-editor" placeholder="Введите текст страницы..."></textarea>
+
+          <div class="tp-page-capacity" id="tpPageCapacityBar">
+            <div class="tp-page-capacity__left">
+              <span class="tp-cap-label">Ёмкость страницы</span>
+              <div class="tp-cap-controls">
+                <button type="button" class="btn btn-small" id="tpCapDown" title="Уменьшить ёмкость">−</button>
+                <span class="tp-cap-value" id="tpCapValue">2500</span>
+                <button type="button" class="btn btn-small" id="tpCapUp" title="Увеличить ёмкость">+</button>
+              </div>
+            </div>
+
+            <div class="tp-page-capacity__right">
+              <span id="tpPageSlotsMeta">Слот страницы: 1</span>
+              <span class="dot">•</span>
+              <span id="tpSlotsMeta">Слоты: 1 / 100</span>
+            </div>
+          </div>
+
+          <div class="tp-modal__bottombar">
+            <div class="tp-nav">
+              <button type="button" class="btn btn-small" id="tpPrev">←</button>
+              <button type="button" class="btn btn-small" id="tpNext">→</button>
+              <button type="button" class="btn btn-small danger" id="tpDeletePage">Удалить</button>
+            </div>
+
+            <div class="tp-actions">
+              <span class="tp-autosave" id="tpAutosave">—</span>
+              <button type="button" class="btn btn-small is-primary" id="tpSave">Сохранить</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="{% static 'js/add_text_product.js' %}" defer></script>
+
+</body>
+</html>

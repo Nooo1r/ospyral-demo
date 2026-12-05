@@ -1,0 +1,1 @@
+/* Captcha is intentionally disabled in the offline demo. */

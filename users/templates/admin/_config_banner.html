@@ -1,0 +1,10 @@
+{% if ADMIN_CONFIG_WARNINGS %}
+  <section class="admin-alert admin-alert--warning">
+    <div class="admin-alert__title">Проблемы конфигурации</div>
+    <ul class="admin-list">
+      {% for msg in ADMIN_CONFIG_WARNINGS %}
+        <li>{{ msg }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

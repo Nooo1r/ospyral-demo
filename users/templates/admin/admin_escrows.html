@@ -1,0 +1,173 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Escrow{% endblock %}
+{% block page_title %}Escrow{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Мониторинг удержаний, возвратов и споров</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <h3 class="admin-card__title">Фильтры</h3>
+
+      <form method="get" class="admin-filters">
+        <div class="admin-filters__grid">
+          <div class="admin-field">
+            <label class="admin-label">Поиск</label>
+            <input
+              type="text"
+              name="q"
+              value="{{ q }}"
+              class="admin-input"
+              placeholder="payment_ref / buyer / seller"
+            >
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Статус</label>
+            <input
+              type="text"
+              name="status"
+              value="{{ status }}"
+              class="admin-input"
+              placeholder="HELD / DISPUTED / RELEASED / REFUNDED"
+            >
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Валюта</label>
+            <select name="currency" class="admin-select">
+              <option value="">Все</option>
+              <option value="OSP" {% if currency == "OSP" %}selected{% endif %}>OSP</option>
+              <option value="TON" {% if currency == "TON" %}selected{% endif %}>TON</option>
+              <option value="USDT" {% if currency == "USDT" %}selected{% endif %}>USDT</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--primary">Фильтр</button>
+          <a href="{% url 'users_admin:admin_escrows' %}" class="admin-btn admin-btn--ghost">Сбросить</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h3 class="admin-card__title">Список escrow</h3>
+        <div class="admin-topbar__subtitle">Всего на странице: {{ page_obj.object_list|length }}</div>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Покупатель</th>
+              <th>Продавец</th>
+              <th>Order</th>
+              <th>Валюта</th>
+              <th>Amount micros</th>
+              <th>Статус</th>
+              <th>Disputed</th>
+              <th>payment_ref</th>
+              <th>Создан</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in page_obj.object_list %}
+              <tr>
+                <td>#{{ row.id }}</td>
+
+                <td>
+                  {% if row.buyer %}
+                    <a href="{% url 'users_admin:user_detail' row.buyer.id %}">
+                      {{ row.buyer.username }}
+                    </a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>
+                  {% if row.seller %}
+                    <a href="{% url 'users_admin:user_detail' row.seller.id %}">
+                      {{ row.seller.username }}
+                    </a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>{{ row.order_ct.model }}: {{ row.order_id }}</td>
+                <td>{{ row.currency }}</td>
+                <td>{{ row.amount_micros }}</td>
+
+                <td>
+                  {% if row.status == "DISPUTED" %}
+                    <span class="admin-badge admin-badge--danger">{{ row.status }}</span>
+                  {% elif row.status == "HELD" %}
+                    <span class="admin-badge admin-badge--warning">{{ row.status }}</span>
+                  {% elif row.status == "RELEASED" %}
+                    <span class="admin-badge admin-badge--success">{{ row.status }}</span>
+                  {% elif row.status == "REFUNDED" %}
+                    <span class="admin-badge admin-badge--muted">{{ row.status }}</span>
+                  {% else %}
+                    <span class="admin-badge admin-badge--muted">{{ row.status }}</span>
+                  {% endif %}
+                </td>
+
+                <td>
+                  {% if row.disputed %}
+                    <span class="admin-badge admin-badge--danger">Да</span>
+                  {% else %}
+                    <span class="admin-badge admin-badge--muted">Нет</span>
+                  {% endif %}
+                </td>
+
+                <td class="admin-cell-break">
+                  {% if row.payment_ref %}
+                    <code>{{ row.payment_ref }}</code>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="10">Нет данных.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="admin-pagination">
+        {% if page_obj.has_previous %}
+          <a
+            class="admin-btn admin-btn--ghost"
+            href="?page={{ page_obj.previous_page_number }}&q={{ q }}&status={{ status }}&currency={{ currency }}"
+          >
+            Назад
+          </a>
+        {% endif %}
+
+        <span class="admin-pagination__meta">
+          Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+          <a
+            class="admin-btn admin-btn--ghost"
+            href="?page={{ page_obj.next_page_number }}&q={{ q }}&status={{ status }}&currency={{ currency }}"
+          >
+            Вперёд
+          </a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

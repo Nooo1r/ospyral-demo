@@ -1,0 +1,93 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Покупки{% endblock %}
+{% block page_title %}Покупки{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Мониторинг заказов покупателей</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <form method="get" class="admin-filters">
+        <div class="admin-filters__grid">
+          <div class="admin-field">
+            <label class="admin-label">Поиск</label>
+            <input type="text" name="q" value="{{ q }}" class="admin-input" placeholder="buyer / title / payment_ref / order no">
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Валюта</label>
+            <select name="currency" class="admin-select">
+              <option value="">Все</option>
+              <option value="OSP" {% if currency == "OSP" %}selected{% endif %}>OSP</option>
+              <option value="TON" {% if currency == "TON" %}selected{% endif %}>TON</option>
+              <option value="USDT" {% if currency == "USDT" %}selected{% endif %}>USDT</option>
+            </select>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Статус</label>
+            <input type="text" name="status" value="{{ status }}" class="admin-input" placeholder="например COMPLETED">
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--primary">Фильтр</button>
+          <a href="{% url 'users_admin:admin_purchases' %}" class="admin-btn admin-btn--ghost">Сбросить</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Тип</th>
+              <th>ID</th>
+              <th>Order No</th>
+              <th>Покупатель</th>
+              <th>Продавец</th>
+              <th>Объект</th>
+              <th>Статус</th>
+              <th>Валюта</th>
+              <th>Сумма</th>
+              <th>payment_ref</th>
+              <th>Дата</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in page_obj.object_list %}
+              <tr>
+                <td>{{ row.kind }}</td>
+                <td>#{{ row.id }}</td>
+                <td>{{ row.public_order_no|default:"—" }}</td>
+                <td>{% if row.buyer %}<a href="{% url 'users_admin:user_detail' row.buyer.id %}">{{ row.buyer.username }}</a>{% else %}—{% endif %}</td>
+                <td>{% if row.seller %}<a href="{% url 'users_admin:user_detail' row.seller.id %}">{{ row.seller.username }}</a>{% else %}—{% endif %}</td>
+                <td>{{ row.title }}</td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.currency }}</td>
+                <td>{{ row.amount_micros }}</td>
+                <td><code>{{ row.payment_ref }}</code></td>
+                <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="11">Нет данных.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="admin-pagination">
+        {% if page_obj.has_previous %}
+          <a class="admin-btn admin-btn--ghost" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&currency={{ currency }}&status={{ status }}">Назад</a>
+        {% endif %}
+        <span class="admin-pagination__meta">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="admin-btn admin-btn--ghost" href="?page={{ page_obj.next_page_number }}&q={{ q }}&currency={{ currency }}&status={{ status }}">Вперёд</a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

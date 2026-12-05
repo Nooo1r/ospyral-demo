@@ -1,0 +1,31 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Начисление OSP выполнено{% endblock %}
+{% block page_title %}Начисление OSP выполнено{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Операция успешно завершена</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <h3 class="admin-card__title">Готово</h3>
+
+      {% if receipt %}
+        <div class="admin-kv-list">
+          <div><strong>Пользователь:</strong> @{{ receipt.user }}</div>
+          <div><strong>Сумма:</strong> {{ receipt.amount }} OSP</div>
+          <div><strong>Reference:</strong> <code>{{ receipt.reference }}</code></div>
+          <div><strong>Баланс после операции:</strong> {{ receipt.balance_after }} OSP</div>
+          <div><strong>Время:</strong> {{ receipt.ts }}</div>
+        </div>
+      {% else %}
+        <p>Начисление выполнено.</p>
+      {% endif %}
+
+      <div class="admin-actions">
+        <a class="admin-btn admin-btn--primary" href="{% url 'users_admin:grant_osp' %}">Ещё начисление</a>
+        <a class="admin-btn admin-btn--ghost" href="{% url 'users_admin:admin_index' %}">В панель</a>
+      </div>
+    </section>
+  </div>
+{% endblock %}

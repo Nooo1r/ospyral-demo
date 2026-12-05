@@ -1,0 +1,37 @@
+{% load static %}
+
+<div class="gift-viewer" id="gift-viewer" hidden>
+  <div class="gift-viewer__backdrop" data-gift-viewer-close></div>
+
+  <div class="gift-viewer__dialog">
+    <button class="gift-viewer__close" type="button" data-gift-viewer-close>✕</button>
+
+    <div class="gift-viewer__header">
+      <div class="gift-viewer__title"></div>
+      <div class="gift-viewer__rarity-badge"></div>
+    </div>
+
+    <div class="gift-viewer__history" hidden>
+      <div class="gift-viewer__history-head">
+        <div class="gift-viewer__history-title">История подарков этого типа</div>
+        <div class="gift-viewer__history-count"></div>
+      </div>
+      <div class="gift-viewer__history-list"></div>
+    </div>
+
+    <div class="gift-viewer__canvas-wrapper">
+      <div class="gift-viewer__particles">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <div class="gift-viewer__model"></div>
+    </div>
+
+    <p class="gift-viewer__hint">
+      Зажмите и вращайте модель, колесо мыши — масштаб.
+    </p>
+  </div>
+</div>
+
+<script type="module" src="{% static 'vendor/model-viewer.min.js' %}"></script>
+<script src="{% static 'js/gift-viewer.js' %}" defer></script>

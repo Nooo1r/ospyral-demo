@@ -1,0 +1,176 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Транзакции{% endblock %}
+{% block page_title %}CryptoTransaction{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Вводы, выводы, reference и tx_hash</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <h3 class="admin-card__title">Фильтры</h3>
+
+      <form method="get" class="admin-filters">
+        <div class="admin-filters__grid">
+          <div class="admin-field">
+            <label class="admin-label">Поиск</label>
+            <input
+              type="text"
+              name="q"
+              value="{{ q }}"
+              class="admin-input"
+              placeholder="reference / tx_hash / username"
+            >
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Валюта</label>
+            <select name="currency" class="admin-select">
+              <option value="">Все</option>
+              <option value="OSP" {% if currency == "OSP" %}selected{% endif %}>OSP</option>
+              <option value="TON" {% if currency == "TON" %}selected{% endif %}>TON</option>
+              <option value="USDT" {% if currency == "USDT" %}selected{% endif %}>USDT</option>
+            </select>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Тип</label>
+            <input
+              type="text"
+              name="tx_type"
+              value="{{ tx_type }}"
+              class="admin-input"
+              placeholder="deposit / withdrawal / purchase"
+            >
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--primary">Фильтр</button>
+          <a href="{% url 'users_admin:admin_transactions' %}" class="admin-btn admin-btn--ghost">Сбросить</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h3 class="admin-card__title">Список транзакций</h3>
+        <div class="admin-topbar__subtitle">Всего на странице: {{ page_obj.object_list|length }}</div>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Пользователь</th>
+              <th>Wallet</th>
+              <th>Валюта</th>
+              <th>Тип</th>
+              <th>Amount</th>
+              <th>Amount micros</th>
+              <th>Reference</th>
+              <th>tx_hash</th>
+              <th>Создана</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in page_obj.object_list %}
+              <tr>
+                <td>#{{ row.id }}</td>
+
+                <td>
+                  {% if row.wallet and row.wallet.user %}
+                    <a href="{% url 'users_admin:user_detail' row.wallet.user.id %}">
+                      {{ row.wallet.user.username }}
+                    </a>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>
+                  {% if row.wallet %}
+                    #{{ row.wallet.id }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>
+                  {% if row.wallet %}
+                    {{ row.wallet.currency }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>
+                  {% if row.tx_type == "withdrawal" %}
+                    <span class="admin-badge admin-badge--warning">{{ row.tx_type }}</span>
+                  {% elif row.tx_type == "deposit" %}
+                    <span class="admin-badge admin-badge--success">{{ row.tx_type }}</span>
+                  {% elif row.tx_type == "purchase" %}
+                    <span class="admin-badge admin-badge--primary">{{ row.tx_type }}</span>
+                  {% else %}
+                    <span class="admin-badge admin-badge--muted">{{ row.tx_type }}</span>
+                  {% endif %}
+                </td>
+
+                <td>{{ row.amount }}</td>
+                <td>{{ row.amount_micros }}</td>
+
+                <td class="admin-cell-break">
+                  {% if row.reference %}
+                    <code>{{ row.reference }}</code>
+                  {% else %}
+                    <span class="admin-badge admin-badge--danger">Пустой reference</span>
+                  {% endif %}
+                </td>
+
+                <td class="admin-cell-break">
+                  {% if row.tx_hash %}
+                    <code>{{ row.tx_hash }}</code>
+                  {% else %}
+                    <span class="admin-badge admin-badge--muted">Нет tx</span>
+                  {% endif %}
+                </td>
+
+                <td>{{ row.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="10">Нет данных.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="admin-pagination">
+        {% if page_obj.has_previous %}
+          <a
+            class="admin-btn admin-btn--ghost"
+            href="?page={{ page_obj.previous_page_number }}&q={{ q }}&currency={{ currency }}&tx_type={{ tx_type }}"
+          >
+            Назад
+          </a>
+        {% endif %}
+
+        <span class="admin-pagination__meta">
+          Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+          <a
+            class="admin-btn admin-btn--ghost"
+            href="?page={{ page_obj.next_page_number }}&q={{ q }}&currency={{ currency }}&tx_type={{ tx_type }}"
+          >
+            Вперёд
+          </a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

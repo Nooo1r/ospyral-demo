@@ -1,0 +1,144 @@
+{% extends "admin/admin_base.html" %}
+{% load static %}
+
+{% block title %}Текст: {{ product.title }}{% endblock %}
+{% block page_title %}Текст: {{ product.title }}{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Детальный просмотр и модерация текстового продукта</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <div class="admin-meta-grid">
+        <div><strong>Автор:</strong> {{ product.owner.username }}</div>
+        <div><strong>Статус:</strong> {{ product.get_status_display }}</div>
+        <div><strong>Дата создания:</strong> {{ product.created_at|date:"d.m.Y H:i" }}</div>
+        <div><strong>Категория:</strong> {{ product.category }}</div>
+        <div><strong>Цена:</strong> {{ product.price }} {{ product.currency }}</div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Описание</h3>
+      <div class="admin-prose">
+        {{ product.description|linebreaksbr }}
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Публичное состояние</h3>
+
+      {% if public_state.is_publicly_visible %}
+        <div class="admin-alert admin-alert--success">
+          Продукт сейчас виден пользователям в публичной части.
+        </div>
+      {% else %}
+        <div class="admin-alert admin-alert--warning">
+          Продукт сейчас скрыт из публичной части.
+          {% if public_state.hidden_reasons %}
+            <ul class="admin-list">
+              {% for reason in public_state.hidden_reasons %}
+                <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="admin-kv-list">
+        <div><strong>Статус:</strong> {{ public_state.status }}</div>
+        <div><strong>Активен:</strong> {{ public_state.is_active|yesno:"Да,Нет" }}</div>
+        <div><strong>Удалён:</strong> {{ public_state.is_deleted|yesno:"Да,Нет" }}</div>
+        <div>
+          <strong>Блокировка до:</strong>
+          {% if public_state.blocked_until %}
+            {{ public_state.blocked_until|date:"d.m.Y H:i" }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+      </div>
+
+      {% if product.rejection_reason %}
+        <div class="admin-note-block">
+          <strong>Причина отклонения:</strong>
+          <div>{{ product.rejection_reason }}</div>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Полное содержание</h3>
+      <div class="admin-content-preview admin-content-preview--text">
+        {{ full_content|linebreaksbr }}
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Одобрение</h3>
+      <form action="{% url 'users_admin:approve_text_product' product.id %}" method="post" class="admin-form">
+        {% csrf_token %}
+
+        <div class="admin-form-grid admin-form-grid--three">
+          <div class="admin-field">
+            <label class="admin-label">Качество (0–100)</label>
+            <input type="number" class="admin-input" name="quality" min="0" max="100" value="{{ product.quality|default_if_none:'80' }}" required>
+          </div>
+          <div class="admin-field">
+            <label class="admin-label">Уникальность (0–100)</label>
+            <input type="number" class="admin-input" name="uniqueness" min="0" max="100" value="{{ product.uniqueness|default_if_none:'80' }}" required>
+          </div>
+          <div class="admin-field">
+            <label class="admin-label">Правописание (0–100)</label>
+            <input type="number" class="admin-input" name="spelling" min="0" max="100" value="{{ product.spelling|default_if_none:'80' }}" required>
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--primary">Одобрить</button>
+          <a href="{% url 'users_admin:review_text_products' %}?status=pending" class="admin-btn admin-btn--ghost">Назад к заявкам</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card" id="reject-form">
+      <h3 class="admin-card__title">Отклонение</h3>
+      <form action="{% url 'users_admin:reject_text_product' product.id %}" method="post" class="admin-form">
+        {% csrf_token %}
+        <div class="admin-field">
+          <label class="admin-label" for="reject-reason">Причина отклонения</label>
+          <textarea id="reject-reason" name="reason" rows="5" class="admin-textarea" required>{{ product.rejection_reason }}</textarea>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--danger">Отклонить продукт</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Escrow</h3>
+      {% if open_escrows %}
+        <div class="admin-kv-list">
+          {% for e in open_escrows %}
+            <div class="admin-escrow-row">
+              <div>
+                <strong>ID {{ e.id }}</strong> — {{ e.status }}
+                {% if e.release_tx %}
+                  <span class="admin-inline-note">tx: {{ e.release_tx|slice:":10" }}…</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Активных escrow нет.</div>
+      {% endif %}
+    </section>
+
+    <div class="admin-actions">
+      <a href="{% url 'users_admin:review_text_products' %}" class="admin-btn admin-btn--ghost">← Вернуться к списку</a>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+
+{% block title %}Мои покупки{% endblock %}
+{% block body_class %}wallets-page purchases-page{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell purchases-shell">
+  <div class="wallets-layout purchases-layout">
+
+    <header class="wallets-hero glass-panel purchases-hero">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Финансовый раздел</p>
+          <h1 class="wallets-hero__title">Покупки</h1>
+          <p class="wallets-hero__subtitle">
+            Здесь отображаются ваши оплаченные заказы и текущий статус доступа к приобретённым продуктам.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__stats">
+        <div class="wallets-stat wallets-stat--accent">
+          <span class="wallets-stat__label">На странице</span>
+          <strong class="wallets-stat__value">{{ page_obj.object_list|length }}</strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Страница</span>
+          <strong class="wallets-stat__value">{{ page_obj.number }}</strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Всего страниц</span>
+          <strong class="wallets-stat__value">{{ page_obj.paginator.num_pages }}</strong>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'wallets' %}" class="wallets-btn wallets-btn--gold">К кошелькам</a>
+          <a href="{% url 'my_sales' %}" class="wallets-btn wallets-btn--dark">Мои продажи</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full">
+      <section class="wallet-grid-section">
+        <div class="section-head">
+          <h2 class="section-title">Список покупок</h2>
+          <p class="section-subtitle">
+            Только важная информация по заказам: продавец, дата, номер заказа, статус и быстрый переход.
+          </p>
+        </div>
+
+        {% if page_obj.object_list %}
+          <div class="purchases-list">
+            {% for o in page_obj.object_list %}
+              {% if o.product %}
+                <article class="purchases-card glass-panel">
+                  <div class="purchases-card__main">
+                    <div class="purchases-card__top">
+                      <div>
+                        <div class="purchases-card__type">Текстовый продукт</div>
+                        <h3 class="purchases-card__title">{{ o.product.title }}</h3>
+                      </div>
+
+                      <div class="purchases-card__badge-wrap">
+                        <span class="purchases-badge {% if o.is_active %}purchases-badge--ok{% else %}purchases-badge--wait{% endif %}">
+                          {% if o.is_active %}Доступ открыт{% else %}Ожидание релиза{% endif %}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="purchases-meta-grid">
+                      <div class="purchases-meta-item">
+                        <span class="purchases-meta-label">Продавец</span>
+                        <strong class="purchases-meta-value">{{ o.product.owner.username }}</strong>
+                      </div>
+
+                      <div class="purchases-meta-item">
+                        <span class="purchases-meta-label">Дата</span>
+                        <strong class="purchases-meta-value">
+                          {% if o.purchased_at %}{{ o.purchased_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+                        </strong>
+                      </div>
+
+                      <div class="purchases-meta-item">
+                        <span class="purchases-meta-label">№ заказа</span>
+                        <code class="purchases-code">{{ o.public_order_no|default:"—" }}</code>
+                      </div>
+
+                      <div class="purchases-meta-item purchases-meta-item--wide">
+                        <span class="purchases-meta-label">Payment Ref</span>
+                        <code class="purchases-code purchases-code--truncate" title="{{ o.payment_ref|default:'' }}">
+                          {{ o.payment_ref|default:"—" }}
+                        </code>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="purchases-card__actions">
+                    <a class="btn" href="{% url 'public_view_text_product' o.product.id %}">Открыть</a>
+                  </div>
+                </article>
+
+              {% elif o.artwork %}
+                <article class="purchases-card glass-panel">
+                  <div class="purchases-card__main">
+                    <div class="purchases-card__top">
+                      <div>
+                        <div class="purchases-card__type">Артворк</div>
+                        <h3 class="purchases-card__title">{{ o.artwork.title }}</h3>
+                      </div>
+
+                      <div class="purchases-card__badge-wrap">
+                        <span class="purchases-badge {% if o.status == 'RELEASED' or o.status == 'COMPLETED' %}purchases-badge--ok{% else %}purchases-badge--wait{% endif %}">
+                          {{ o.get_status_display|default:o.status }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="purchases-meta-grid">
+                      <div class="purchases-meta-item">
+                        <span class="purchases-meta-label">Продавец</span>
+                        <strong class="purchases-meta-value">{{ o.artwork.owner.username }}</strong>
+                      </div>
+
+                      <div class="purchases-meta-item">
+                        <span class="purchases-meta-label">Дата</span>
+                        <strong class="purchases-meta-value">
+                          {% if o.purchased_at %}{{ o.purchased_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+                        </strong>
+                      </div>
+
+                      <div class="purchases-meta-item">
+                        <span class="purchases-meta-label">№ заказа</span>
+                        <code class="purchases-code">{{ o.public_order_no|default:"—" }}</code>
+                      </div>
+
+                      <div class="purchases-meta-item purchases-meta-item--wide">
+                        <span class="purchases-meta-label">Payment Ref</span>
+                        <code class="purchases-code purchases-code--truncate" title="{{ o.payment_ref|default:'' }}">
+                          {{ o.payment_ref|default:"—" }}
+                        </code>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="purchases-card__actions">
+                    <a class="btn" href="{% url 'view_artwork_public' o.artwork.id %}">Открыть</a>
+                  </div>
+                </article>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          {% if page_obj.has_other_pages %}
+            <nav class="purchases-pager" aria-label="Навигация по страницам">
+              {% if page_obj.has_previous %}
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Назад</a>
+              {% else %}
+                <span class="page-link is-disabled" aria-disabled="true">Назад</span>
+              {% endif %}
+
+              <span class="subnote">Стр. {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+
+              {% if page_obj.has_next %}
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Вперёд</a>
+              {% else %}
+                <span class="page-link is-disabled" aria-disabled="true">Вперёд</span>
+              {% endif %}
+            </nav>
+          {% endif %}
+        {% else %}
+          <div class="purchases-empty glass-panel">
+            <h3 class="purchases-empty__title">Покупок пока нет</h3>
+            <p class="purchases-empty__text">
+              Когда вы приобретёте первый продукт или артворк, он появится здесь.
+            </p>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,988 @@
+{% extends "base.html" %}
+{% load static %}
+
+
+{% block title %}Портфель — Ospyral{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/portfolio.css' %}">
+  <link rel="stylesheet" href="{% static 'css/catalog_text_products.css' %}">
+  <link rel="stylesheet" href="{% static 'css/artwork_store.css' %}">
+{% endblock %}
+
+
+{% block content %}
+  <canvas id="dashboard-starfield" aria-hidden="true"></canvas>
+  <div class="dashboard-gold-haze" aria-hidden="true"></div>
+
+    <header class="header">
+      <div class="header-logo"> 
+        <img class="ospyral-logo" src="{% static 'images/spyral.svg' %}"> <h4>Ospyral</h4>
+      </div>
+
+      <div class="header-actions">
+        <a class="user-profile-link" href="{% url 'edit_profile' %}">
+          <span class="user-name">{{ user.username }}</span>
+          <img
+            class="user-avatar"
+            src="{{ user.profile_image_url|default:'/static/images/placeholder.svg' }}"
+            alt="{{ user.username }}"
+            loading="lazy"
+          />
+        </a>
+      </div>
+
+      <div class="header-links">
+        <a href="{% url 'rules_overview' %}#terms"     class="header-link">Правила</a>
+        <a href="{% url 'rules_overview' %}#security"  class="header-link">Безопасность</a>
+        <a href="{% url 'about_us' %}"                 class="header-link">О нас</a>
+      </div>
+    </header>
+
+  <div class="portfolio-wrapper container">
+
+    <header class="portfolio-topbar">
+      <div class="portfolio-topbar-left">
+        <h1 class="page-title">Портфель</h1>
+      </div>
+
+      <nav class="portfolio-tabs">
+        <a href="{% url 'portfolio' %}?tab=drafts"
+          class="portfolio-tab {% if tab == 'drafts' %}portfolio-tab--active{% endif %}">
+          Черновики
+        </a>
+        <a href="{% url 'portfolio' %}?tab=review"
+          class="portfolio-tab {% if tab == 'review' %}portfolio-tab--active{% endif %}">
+          На проверке
+        </a>
+        <a href="{% url 'portfolio' %}?tab=on_sale"
+          class="portfolio-tab {% if tab == 'on_sale' %}portfolio-tab--active{% endif %}">
+          В продаже
+        </a>
+        <a href="{% url 'portfolio' %}?tab=rejected"
+          class="portfolio-tab {% if tab == 'rejected' %}portfolio-tab--active{% endif %}">
+          Отклонённые
+        </a>
+        <a href="{% url 'portfolio' %}?tab=purchased"
+          class="portfolio-tab {% if tab == 'purchased' %}portfolio-tab--active{% endif %}">
+          Приобретённые
+        </a>
+        <a href="{% url 'portfolio' %}?tab=items"
+          class="portfolio-tab {% if tab == 'items' %}portfolio-tab--active{% endif %}">
+          Коллекция
+        </a>
+      </nav>
+    </header>
+
+
+    <main class="portfolio-content">
+
+      <form class="toolbar" method="get">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <div class="toolbar-left">
+          <div class="searchbox">
+            <input type="search" name="q" value="{{ q }}" placeholder="Найти по названию…" aria-label="Поиск">
+            {% if q %}
+              <button type="button" class="clear" onclick="this.closest('form').querySelector('[name=q]').value=''; this.closest('form').submit();" aria-label="Сбросить поиск">×</button>
+            {% endif %}
+          </div>
+          <div class="filters">
+            <label class="select">
+              <span>Сортировка</span>
+              <select name="sort" onchange="this.form.submit()">
+                <option value=""           {% if not sort %}selected{% endif %}>По дате (новые)</option>
+                <option value="old"        {% if sort == 'old' %}selected{% endif %}>По дате (старые)</option>
+                <option value="title"      {% if sort == 'title' %}selected{% endif %}>По названию A→Я</option>
+                <option value="title_desc" {% if sort == 'title_desc' %}selected{% endif %}>По названию Я→A</option>
+                <option value="price"      {% if sort == 'price' %}selected{% endif %}>По цене ↑</option>
+                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>По цене ↓</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <a href="{% url 'create_product_hub' %}" class="btn btn-primary create">+ Мастерская</a>
+        </div>
+      </form>
+
+      <h1 class="page-title">
+        {% if tab == 'drafts' %}Черновики{% endif %}
+        {% if tab == 'review' %}На проверке{% endif %}
+        {% if tab == 'rejected' %}Отклонённые{% endif %}
+        {% if tab == 'on_sale' %}В продаже{% endif %}
+        {% if tab == 'purchased' %}Приобретённые{% endif %}
+        {% if tab == 'items' %}Коллекция{% endif %}
+      </h1>
+
+      {% if tab != 'items' %}
+        <div class="portfolio-products-shell">
+
+          {# -------------------- ЧЕРНОВИКИ -------------------- #}
+          {% if tab == 'drafts' %}
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Текстовые продукты</h2>
+              </div>
+
+              <div class="portfolio-text-grid">
+                  {% for it in drafts_text_items %}
+                    {% with hex=it.accent_color %}
+                      <article class="portfolio-card-wrap">
+                        <a class="tp-card"
+                           href="{% url 'edit_text_product' it.id %}"
+                           style="--ribbon-color: {{ hex|default:'#5b61dc' }};"
+                           aria-label="Открыть «{{ it.title }}»">
+
+                          <div class="tp-head">
+                            <div class="tp-chips">
+                              {% if it.category_label %}
+                                <span class="tp-chip">{{ it.category_label }}</span>
+                              {% endif %}
+                              {% if it.nsfw %}
+                                <span class="tp-chip danger" title="18+">NSFW</span>
+                              {% endif %}
+                              <span class="tp-chip">Черновик</span>
+                            </div>
+                          </div>
+
+                          <div class="tp-body">
+                            <div class="tp-title" title="{{ it.title }}">{{ it.title }}</div>
+                            <div class="tp-summary">
+                              {{ it.description|default:"Без описания" }}
+                            </div>
+                          </div>
+
+                          <div class="tp-foot">
+                            <div class="tp-author" title="Автор: {{ it.author_name }}">
+                              <span class="tp-author-label">Автор:</span>
+                              <span class="tp-author-name">{{ it.author_name|truncatechars:26 }}</span>
+                            </div>
+
+                            <div class="tp-right">
+                              <div class="tp-price">
+                                <span class="tp-price-val">{{ it.price|floatformat:2 }}</span>
+                                <span class="tp-currency">{{ it.currency|default:"OSP" }}</span>
+                              </div>
+                              <div class="tp-cta" aria-hidden="true">Продолжить →</div>
+                            </div>
+                          </div>
+                        </a>
+
+                        <div class="portfolio-card-actions">
+                          <a href="{% url 'edit_text_product' it.id %}" class="btn btn-primary">Продолжить</a>
+                          <a href="{% url 'submit_text_product' it.id %}" class="btn btn-secondary">На модерацию</a>
+                          <form method="post" action="{% url 'delete_text_product' it.id %}">
+                            {% csrf_token %}
+                            <button class="btn btn-danger" type="submit">Удалить</button>
+                          </form>
+                        </div>
+                      </article>
+                    {% endwith %}
+                  {% empty %}{% endfor %}
+              </div>
+
+              {% if not drafts_text_items %}
+                <p class="empty">У вас нет текстовых черновиков.</p>
+              {% endif %}
+            </section>
+
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Изображения</h2>
+              </div>
+
+              <div class="portfolio-art-grid">
+                  {% for it in drafts_art_items %}
+                    <article class="portfolio-card-wrap">
+                      <a class="art-card"
+                         style="--card-bg: {{ it.accent_color|default:'#141419' }};"
+                         href="{% url 'view_artwork_public' it.id %}">
+
+                          <div class="thumb">
+                            {% if it.cover_url %}
+                              <img
+                                src="{{ it.cover_url }}"
+                                alt=""
+                                class="art-thumb-img"
+                                hidden
+                                loading="lazy"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                              >
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% else %}
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% endif %}
+
+                            {% if it.nsfw %}
+                              <span class="pill pill-danger" title="Контент 18+">NSFW</span>
+                            {% endif %}
+                          </div>
+
+                        <div class="aw-desc">
+                          <div class="aw-desc-inner">
+                            {{ it.description|default:"Без описания" }}
+                          </div>
+                        </div>
+
+                        <div class="meta">
+                          <div class="art-author" title="{{ it.author_name }}">
+                            {{ it.author_name }}
+                          </div>
+
+                          <div class="title" title="{{ it.title }}">
+                            {{ it.title }}
+                          </div>
+
+                          <div class="price">
+                            <span class="val">{{ it.price|floatformat:2 }}</span>
+                            <span class="ccy">{{ it.currency|default:"OSP" }}</span>
+                          </div>
+                        </div>
+                      </a>
+
+                      <div class="portfolio-card-actions">
+                        <a href="{% url 'view_artwork_public' it.id %}" class="btn btn-secondary">Просмотр</a>
+                      </div>
+                    </article>
+                  {% empty %}{% endfor %}
+              </div>
+
+              {% if not drafts_art_items %}
+                <p class="empty">У вас нет черновиков изображений.</p>
+              {% endif %}
+            </section>
+          {% endif %}
+
+
+          {# -------------------- НА ПРОВЕРКЕ -------------------- #}
+          {% if tab == 'review' %}
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Текстовые продукты</h2>
+              </div>
+
+              <div class="portfolio-text-grid">
+                  {% for it in review_text_items %}
+                    {% with hex=it.accent_color %}
+                      <article class="portfolio-card-wrap">
+                        <a class="tp-card"
+                           href="{% if it.moderation_state == 'rejected' %}{% url 'edit_text_product' it.id %}{% else %}{% url 'public_view_text_product' it.id %}{% endif %}"
+                           style="--ribbon-color: {{ hex|default:'#5b61dc' }};">
+
+                          <div class="tp-head">
+                            <div class="tp-chips">
+                              {% if it.category_label %}
+                                <span class="tp-chip">{{ it.category_label }}</span>
+                              {% endif %}
+                              {% if it.nsfw %}
+                                <span class="tp-chip danger">NSFW</span>
+                              {% endif %}
+                              {% if it.moderation_state == 'pending' %}
+                                <span class="tp-chip">На проверке</span>
+                              {% elif it.moderation_state == 'rejected' %}
+                                <span class="tp-chip danger">Отклонён</span>
+                              {% endif %}
+                            </div>
+                          </div>
+
+                          <div class="tp-body">
+                            <div class="tp-title" title="{{ it.title }}">{{ it.title }}</div>
+                            <div class="tp-summary">
+                              {{ it.description|default:"Без описания" }}
+                            </div>
+                          </div>
+
+                          <div class="tp-foot">
+                            <div class="tp-author" title="Автор: {{ it.author_name }}">
+                              <span class="tp-author-label">Автор:</span>
+                              <span class="tp-author-name">{{ it.author_name|truncatechars:26 }}</span>
+                            </div>
+                            <div class="tp-right">
+                              <div class="tp-price">
+                                <span class="tp-price-val">{{ it.price|floatformat:2 }}</span>
+                                <span class="tp-currency">{{ it.currency|default:"OSP" }}</span>
+                              </div>
+                              <div class="tp-cta" aria-hidden="true">
+                                {% if it.moderation_state == 'rejected' %}Исправить →{% else %}Открыть →{% endif %}
+                              </div>
+                            </div>
+                          </div>
+                        </a>
+
+                        <div class="portfolio-card-actions">
+                          {% if it.moderation_state == 'pending' %}
+                            <form method="post" action="{% url 'delete_text_product' it.id %}">
+                              {% csrf_token %}
+                              <button class="btn btn-danger" type="submit">Удалить</button>
+                            </form>
+                          {% else %}
+                            <a href="{% url 'edit_text_product' it.id %}" class="btn btn-primary">Исправить</a>
+                            <form method="post" action="{% url 'delete_text_product' it.id %}">
+                              {% csrf_token %}
+                              <button class="btn btn-danger" type="submit">Удалить</button>
+                            </form>
+                          {% endif %}
+                        </div>
+                      </article>
+                    {% endwith %}
+
+                  {% endfor %}
+              </div>
+
+              {% if not review_text_items %}
+                <p class="empty">Текстовых продуктов на модерации нет.</p>
+              {% endif %}
+            </section>
+
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Изображения</h2>
+              </div>
+
+              <div class="portfolio-art-grid">
+                  {% for it in review_art_items %}
+                    <article class="portfolio-card-wrap">
+                      <a class="art-card"
+                         style="--card-bg: {{ it.accent_color|default:'#141419' }};"
+                         href="{% url 'view_artwork_public' it.id %}">
+
+                          <div class="thumb">
+                            {% if it.cover_url %}
+                              <img
+                                src="{{ it.cover_url }}"
+                                alt=""
+                                class="art-thumb-img"
+                                hidden
+                                loading="lazy"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                              >
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% else %}
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% endif %}
+
+                            {% if it.nsfw %}
+                              <span class="pill pill-danger" title="Контент 18+">NSFW</span>
+                            {% endif %}
+                          </div>
+
+                        <div class="aw-desc">
+                          <div class="aw-desc-inner">{{ it.description|default:"Без описания" }}</div>
+                        </div>
+
+                        <div class="meta">
+                          <div class="art-author" title="{{ it.author_name }}">
+                            {{ it.author_name }}
+                          </div>
+                          <div class="title" title="{{ it.title }}">{{ it.title }}</div>
+                          <div class="price">
+                            <span class="val">{{ it.price|floatformat:2 }}</span>
+                            <span class="ccy">{{ it.currency|default:"OSP" }}</span>
+                          </div>
+                        </div>
+                      </a>
+
+                      <div class="portfolio-card-actions">
+                        <a href="{% url 'view_artwork_public' it.id %}" class="btn btn-secondary">Просмотр</a>
+                      </div>
+                    </article>
+                  {% endfor %}
+              </div>
+
+              {% if not review_art_items %}
+                <p class="empty">Изображений на модерации нет.</p>
+              {% endif %}
+            </section>
+          {% endif %}
+
+
+          {# -------------------- ОТКЛОНЁННЫЕ -------------------- #}
+          {% if tab == 'rejected' %}
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Текстовые продукты</h2>
+              </div>
+
+              <div class="portfolio-text-grid">
+                  {% for it in rejected_text_items%}
+                    {% with hex=it.accent_color %}
+                      <article class="portfolio-card-wrap">
+                        <a class="tp-card"
+                           href="{% url 'edit_text_product' it.id %}"
+                           style="--ribbon-color: {{ hex|default:'#5b61dc' }};">
+
+                          <div class="tp-head">
+                            <div class="tp-chips">
+                              {% if it.category_label %}
+                                <span class="tp-chip">{{ it.category_label }}</span>
+                              {% endif %}
+                              {% if it.nsfw %}
+                                <span class="tp-chip danger">NSFW</span>
+                              {% endif %}
+                              <span class="tp-chip danger">Отклонён</span>
+                            </div>
+                          </div>
+
+                          <div class="tp-body">
+                            <div class="tp-title" title="{{ it.title }}">{{ it.title }}</div>
+                            <div class="tp-summary">
+                              {{ it.description|default:"Без описания" }}
+                            </div>
+                          </div>
+
+                          <div class="tp-foot">
+                            <div class="tp-author" title="Автор: {{ it.author_name }}">
+                              <span class="tp-author-label">Автор:</span>
+                              <span class="tp-author-name">{{ it.author_name|truncatechars:26 }}</span>
+                            </div>
+
+                            <div class="tp-right">
+                              <div class="tp-price">
+                                <span class="tp-price-val">{{ it.price|floatformat:2 }}</span>
+                                <span class="tp-currency">{{ it.currency|default:"OSP" }}</span>
+                              </div>
+                              <div class="tp-cta" aria-hidden="true">Исправить →</div>
+                            </div>
+                          </div>
+                        </a>
+
+                        {% if it.rejection_reason %}
+                          <div class="portfolio-reason">
+                            <strong>Причина:</strong> {{ it.rejection_reason }}
+                          </div>
+                        {% endif %}
+
+                        <div class="portfolio-card-actions">
+                          <form method="post" action="{% url 'acknowledge_rejection' it.id %}">
+                            {% csrf_token %}
+                            <button class="btn btn-secondary" type="submit">Принять причину</button>
+                          </form>
+                          <form method="post" action="{% url 'delete_text_product' it.id %}">
+                            {% csrf_token %}
+                            <button class="btn btn-danger" type="submit">Удалить</button>
+                          </form>
+                        </div>
+                      </article>
+                    {% endwith %}
+                  {% endfor %}
+              </div>
+
+              {% if not rejected_text_items %}
+                <p class="empty">Нет отклонённых текстовых продуктов.</p>
+              {% endif %}
+            </section>
+
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Изображения</h2>
+              </div>
+
+              <div class="portfolio-art-grid">
+                  {% for it in rejected_art_items %}
+
+                    <article class="portfolio-card-wrap">
+                      <a class="art-card"
+                         style="--card-bg: {{ it.accent_color|default:'#141419' }};"
+                         href="{% url 'view_artwork_public' it.id %}">
+
+                          <div class="thumb">
+                            {% if it.cover_url %}
+                              <img
+                                src="{{ it.cover_url }}"
+                                alt=""
+                                class="art-thumb-img"
+                                hidden
+                                loading="lazy"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                              >
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% else %}
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% endif %}
+
+                            {% if it.nsfw %}
+                              <span class="pill pill-danger" title="Контент 18+">NSFW</span>
+                            {% endif %}
+                          </div>
+
+                        <div class="aw-desc">
+                          <div class="aw-desc-inner">{{ it.description|default:"Без описания" }}</div>
+                        </div>
+
+                        <div class="meta">
+                          <div class="art-author" title="{{ it.author_name }}">
+                            {{ it.author_name }}
+                          </div>
+                          <div class="title" title="{{ it.title }}">{{ it.title }}</div>
+                          <div class="price">
+                            <span class="val">{{ it.price|floatformat:2 }}</span>
+                            <span class="ccy">{{ it.currency|default:"OSP" }}</span>
+                          </div>
+                        </div>
+                      </a>
+
+                      <div class="portfolio-card-actions">
+                        <a href="{% url 'view_artwork_public' it.id %}" class="btn btn-secondary">Просмотр</a>
+                      </div>
+                    </article>
+                  {% endfor %}
+              </div>
+
+              {% if not rejected_art_items %}
+                <p class="empty">Нет отклонённых изображений.</p>
+              {% endif %}
+            </section>
+          {% endif %}
+
+
+          {# -------------------- В ПРОДАЖЕ -------------------- #}
+          {% if tab == 'on_sale' %}
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Текстовые продукты</h2>
+              </div>
+
+              <div class="portfolio-text-grid">
+                  {% for it in on_sale_text_items %}
+                    {% with hex=it.accent_color %}
+                      <article class="portfolio-card-wrap">
+                        <a class="tp-card"
+                           href="{% url 'public_view_text_product' it.id %}"
+                           style="--ribbon-color: {{ hex|default:'#5b61dc' }};">
+
+                          <div class="tp-head">
+                            <div class="tp-chips">
+                              {% if it.category_label %}
+                                <span class="tp-chip">{{ it.category_label }}</span>
+                              {% endif %}
+                              {% if it.nsfw %}
+                                <span class="tp-chip danger">NSFW</span>
+                              {% endif %}
+                              {% if it.is_active %}
+                                <span class="tp-chip">В продаже</span>
+                              {% else %}
+                                <span class="tp-chip">На паузе</span>
+                              {% endif %}
+                            </div>
+                          </div>
+
+                          <div class="tp-body">
+                            <div class="tp-title" title="{{ it.title }}">{{ it.title }}</div>
+                            <div class="tp-summary">{{ it.description|default:"Без описания" }}</div>
+                          </div>
+
+                          <div class="tp-foot">
+                            <div class="tp-author" title="Автор: {{ it.author_name }}">
+                              <span class="tp-author-label">Автор:</span>
+                              <span class="tp-author-name">{{ it.author_name|truncatechars:26 }}</span>
+                            </div>
+
+                            <div class="tp-right">
+                              <div class="tp-price">
+                                <span class="tp-price-val">{{ it.price|floatformat:2 }}</span>
+                                <span class="tp-currency">{{ it.currency|default:"OSP" }}</span>
+                              </div>
+                              <div class="tp-cta" aria-hidden="true">Открыть →</div>
+                            </div>
+                          </div>
+                        </a>
+
+                        <div class="portfolio-card-actions">
+                          <a href="{% url 'public_view_text_product' it.id %}" class="btn btn-secondary">Открыть</a>
+                          {% if it.is_active %}
+                            <form method="post" action="{% url 'stop_sale_text_product' it.id %}">
+                              {% csrf_token %}
+                              <button type="submit" class="btn btn-secondary">Пауза</button>
+                            </form>
+                          {% else %}
+                            <form method="post" action="{% url 'resume_sale_text_product' it.id %}">
+                              {% csrf_token %}
+                              <button type="submit" class="btn btn-primary">Возобновить</button>
+                            </form>
+                          {% endif %}
+                          <form method="post" action="{% url 'delete_text_product' it.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">Удалить</button>
+                          </form>
+                        </div>
+                      </article>
+                    {% endwith %}
+
+                  {% endfor %}
+              </div>
+
+              {% if not on_sale_text_items %}
+                <p class="empty">Текстовых продуктов в продаже нет.</p>
+              {% endif %}
+            </section>
+
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Изображения</h2>
+              </div>
+
+              <div class="portfolio-art-grid">
+                  {% for it in on_sale_art_items %}
+
+                    <article class="portfolio-card-wrap">
+                      <a class="art-card"
+                         style="--card-bg: {{ it.accent_color|default:'#141419' }};"
+                         href="{% url 'view_artwork_public' it.id %}">
+
+                          <div class="thumb">
+                            {% if it.cover_url %}
+                              <img
+                                src="{{ it.cover_url }}"
+                                alt=""
+                                class="art-thumb-img"
+                                hidden
+                                loading="lazy"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                              >
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% else %}
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% endif %}
+
+                            {% if it.nsfw %}
+                              <span class="pill pill-danger" title="Контент 18+">NSFW</span>
+                            {% endif %}
+                          </div>
+
+                        <div class="aw-desc">
+                          <div class="aw-desc-inner">{{ it.description|default:"Без описания" }}</div>
+                        </div>
+
+                        <div class="meta">
+                          <div class="art-author" title="{{ it.author_name }}">
+                            {{ it.author_name }}
+                          </div>
+                          <div class="title" title="{{ it.title }}">{{ it.title }}</div>
+                          <div class="price">
+                            <span class="val">{{ it.price|floatformat:2 }}</span>
+                            <span class="ccy">{{ it.currency|default:"OSP" }}</span>
+                          </div>
+                        </div>
+                      </a>
+
+                      <div class="portfolio-card-actions">
+                        <a href="{% url 'view_artwork_public' it.id %}" class="btn btn-secondary">Открыть</a>
+                        {% if it.is_active %}
+                          <form method="post" action="{% url 'stop_sale_artwork' it.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary">Пауза</button>
+                          </form>
+                        {% else %}
+                          <form method="post" action="{% url 'resume_sale_artwork' it.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary">Возобновить</button>
+                          </form>
+                        {% endif %}
+                        <form method="post" action="{% url 'delete_artwork' it.id %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn btn-danger">Удалить</button>
+                        </form>
+                      </div>
+                    </article>
+
+                  {% endfor %}
+              </div>
+
+              {% if not on_sale_art_items %}
+                <p class="empty">Изображений в продаже нет.</p>
+              {% endif %}
+            </section>
+          {% endif %}
+
+
+          {# -------------------- ПРИОБРЕТЁННЫЕ -------------------- #}
+          {% if tab == 'purchased' %}
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Текстовые продукты</h2>
+              </div>
+
+              <div class="portfolio-text-grid">
+                  {% for it in purchased_text_items %}
+
+                    {% with hex=it.accent_color %}
+                      <article class="portfolio-card-wrap">
+                        <a class="tp-card"
+                           href="{% url 'public_view_text_product' it.id %}"
+                           style="--ribbon-color: {{ hex|default:'#5b61dc' }};">
+                          <div class="tp-head">
+                            <div class="tp-chips">
+                              {% if it.category_label %}
+                                <span class="tp-chip">{{ it.category_label }}</span>
+                              {% endif %}
+                              {% if it.nsfw %}
+                                <span class="tp-chip danger">NSFW</span>
+                              {% endif %}
+                              <span class="tp-chip">Приобретён</span>
+                            </div>
+                          </div>
+
+                          <div class="tp-body">
+                            <div class="tp-title" title="{{ it.title }}">{{ it.title }}</div>
+                            <div class="tp-summary">{{ it.description|default:"Без описания" }}</div>
+                          </div>
+
+                          <div class="tp-foot">
+                            <div class="tp-author" title="Автор: {{ it.author_name }}">
+                              <span class="tp-author-label">Автор:</span>
+                              <span class="tp-author-name">{{ it.author_name|truncatechars:26 }}</span>
+                            </div>
+
+                            <div class="tp-right">
+                              <div class="tp-price">
+                                <span class="tp-price-val">{{ it.price|floatformat:2 }}</span>
+                                <span class="tp-currency">{{ it.currency|default:"OSP" }}</span>
+                              </div>
+                              <div class="tp-cta" aria-hidden="true">Открыть →</div>
+                            </div>
+                          </div>
+                        </a>
+
+                        <div class="portfolio-card-actions">
+                          <a href="{% url 'public_view_text_product' it.id %}" class="btn btn-primary">Открыть</a>
+                        </div>
+                      </article>
+                    {% endwith %}
+                  {% endfor %}
+              </div>
+
+              {% if not purchased_text_items %}
+                <p class="empty">Вы ещё не приобретали текстовые продукты.</p>
+              {% endif %}
+            </section>
+
+            <section class="portfolio-product-section">
+              <div class="portfolio-section-head">
+                <h2 class="portfolio-section-title">Изображения</h2>
+              </div>
+
+              <div class="portfolio-art-grid">
+                  {% for it in purchased_art_items %}
+
+                    <article class="portfolio-card-wrap">
+                      <a class="art-card"
+                         style="--card-bg: {{ it.accent_color|default:'#141419' }};"
+                         href="{% url 'view_artwork_public' it.id %}">
+
+                          <div class="thumb">
+                            {% if it.cover_url %}
+                              <img
+                                src="{{ it.cover_url }}"
+                                alt=""
+                                class="art-thumb-img"
+                                loading="lazy"
+                                decoding="async"
+                                referrerpolicy="no-referrer"
+                              >
+                              <div class="thumb-fallback" hidden>Нет изображения</div>
+                            {% else %}
+                              <div class="thumb-fallback">Нет изображения</div>
+                            {% endif %}
+
+                            {% if it.nsfw %}
+                              <span class="pill pill-danger" title="Контент 18+">NSFW</span>
+                            {% endif %}
+                          </div>
+
+                        <div class="aw-desc">
+                          <div class="aw-desc-inner">{{ it.description|default:"Без описания" }}</div>
+                        </div>
+
+                        <div class="meta">
+                          <div class="art-author" title="{{ it.author_name }}">
+                            {{ it.author_name }}
+                          </div>
+                          <div class="title" title="{{ it.title }}">{{ it.title }}</div>
+                          <div class="price">
+                            <span class="val">{{ it.price|floatformat:2 }}</span>
+                            <span class="ccy">{{ it.currency|default:"OSP" }}</span>
+                          </div>
+                        </div>
+                      </a>
+
+                      <div class="portfolio-card-actions">
+                        <a href="{% url 'view_artwork_public' it.id %}" class="btn btn-primary">Открыть</a>
+                      </div>
+                    </article>
+
+                  {% endfor %}
+              </div>
+
+              {% if not purchased_art_items %}
+                <p class="empty">Вы ещё не приобретали изображения.</p>
+              {% endif %}
+            </section>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if tab == 'items' %}
+        <section class="items-section">
+          <div class="portfolio-product-section">
+            <div class="portfolio-section-head">
+              <h2 class="portfolio-section-title">Коллекция</h2>
+            </div>
+
+            <div class="inventory-grid">
+
+              <article class="inventory-slot inventory-slot--element">
+                <div class="inventory-slot__thumb inventory-slot__thumb--element">
+                  <span class="inventory-slot__icon">✨</span>
+                </div>
+                <div class="inventory-slot__label">Элементы</div>
+                <div class="inventory-slot__count">{{ elements_balance|default:0 }}</div>
+                <div class="inventory-slot__hint">Внутренняя валюта создания</div>
+              </article>
+
+              <article class="inventory-slot inventory-slot--template">
+                <div class="inventory-slot__thumb inventory-slot__thumb--template">
+                  <span class="inventory-slot__icon">📜</span>
+                </div>
+                <div class="inventory-slot__label">Шаблоны</div>
+                <div class="inventory-slot__count">{{ templates_left|default:0 }}</div>
+                <div class="inventory-slot__hint">Доступно для использования</div>
+              </article>
+
+              {% for reward in vip_rewards %}
+                <article class="inventory-slot inventory-slot--vip-reward">
+                  <div class="inventory-slot__thumb inventory-slot__thumb--gift">
+                    <span class="inventory-slot__icon">👑</span>
+                  </div>
+
+                  <div class="inventory-slot__label">
+                    {{ reward.plan.title|default:reward.plan.level }}
+                  </div>
+
+                  <div class="inventory-slot__count">
+                    {{ reward.days }} дн.
+                  </div>
+
+                  <div class="inventory-slot__hint">
+                    Сохранённая VIP-награда
+                  </div>
+
+                  <form
+                    method="post"
+                    action="{% url 'activate_vip_reward' reward.id %}"
+                    class="inventory-slot__actions"
+                  >
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">
+                      Активировать
+                    </button>
+                  </form>
+                </article>
+              {% endfor %}
+
+              {% for item in gift_items %}
+                {% with tpl=item.template %}
+                  <button
+                    type="button"
+                    class="inventory-slot inventory-slot--gift"
+                    data-gift-rarity="{{ tpl.rarity|lower|default:'common' }}"
+                    data-gift-model="{% if tpl.model_3d_url %}{{ tpl.model_3d_url }}{% endif %}"
+                  >
+                    <div class="inventory-slot__thumb inventory-slot__thumb--gift">
+                      {% if tpl.splash_url %}
+                        <img
+                          src="{{ tpl.splash_url }}"
+                          alt="{{ tpl.title }}"
+                          class="inventory-slot__img"
+                          loading="lazy"
+                        >
+                      {% elif tpl.icon_url %}
+                        <img
+                          src="{{ tpl.icon_url }}"
+                          alt="{{ tpl.title }}"
+                          class="inventory-slot__img"
+                          loading="lazy"
+                        >
+                      {% else %}
+                        <span class="inventory-slot__icon">🎁</span>
+                      {% endif %}
+                    </div>
+
+                    <div class="inventory-slot__label">{{ tpl.title }}</div>
+                    <div class="inventory-slot__count">×{{ item.amount }}</div>
+                    <div class="inventory-slot__hint">
+                      {{ tpl.get_rarity_display }}
+                    </div>
+                  </button>
+                {% endwith %}
+              {% endfor %}
+
+            </div>
+
+            {% if not gift_items and not vip_rewards and not elements_balance and not templates_left %}
+              <p class="empty">Коллекция пока пуста.</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
+
+      {% if page_obj and page_obj.paginator.num_pages > 1 %}
+        <nav class="portfolio-pagination" aria-label="Пагинация портфеля">
+          <div class="portfolio-pagination__info">
+            Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+          </div>
+
+          <div class="portfolio-pagination__controls">
+            {% if page_obj.has_previous %}
+              <a class="btn btn-secondary"
+                href="?tab={{ tab|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}&page=1">
+                Первая
+              </a>
+              <a class="btn btn-secondary"
+                href="?tab={{ tab|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}&page={{ page_obj.previous_page_number }}">
+                Назад
+              </a>
+            {% endif %}
+
+            <div class="portfolio-pagination__pages">
+              {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                  <span class="portfolio-pagination__page is-current">{{ num }}</span>
+                {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+                  <a class="portfolio-pagination__page"
+                    href="?tab={{ tab|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}&page={{ num }}">
+                    {{ num }}
+                  </a>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            {% if page_obj.has_next %}
+              <a class="btn btn-secondary"
+                href="?tab={{ tab|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}&page={{ page_obj.next_page_number }}">
+                Вперёд
+              </a>
+              <a class="btn btn-secondary"
+                href="?tab={{ tab|urlencode }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if sort %}&sort={{ sort|urlencode }}{% endif %}&page={{ page_obj.paginator.num_pages }}">
+                Последняя
+              </a>
+            {% endif %}
+          </div>
+        </nav>
+      {% endif %}
+
+    </main>
+  </div>
+
+
+  {% include "partials/gift_viewer.html" %}
+
+  <script src="{% static 'js/dashboard_bg.js' %}"></script>
+  <script src="{% static 'js/gifts-modal.js' %}" defer></script>
+  <script src="{% static 'js/portfolio.js' %}" defer></script>
+
+{% endblock %}

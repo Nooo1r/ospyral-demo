@@ -1,0 +1,116 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Выводы{% endblock %}
+{% block page_title %}Заявки на вывод{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Проверка, одобрение, отклонение и контроль отправки выводов</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Фильтры</h3>
+
+      <form method="get" class="admin-form-grid" style="display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr));">
+        <div>
+          <label class="admin-label" for="status">Статус</label>
+          <select class="admin-input" name="status" id="status">
+            <option value="">Все</option>
+            {% for value, label in Status.choices %}
+              <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="admin-label" for="currency">Валюта</label>
+          <select class="admin-input" name="currency" id="currency">
+            <option value="">Все</option>
+            {% for value, label in Currency.choices %}
+              <option value="{{ value }}" {% if currency == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:flex-end;">
+          <button type="submit" class="admin-btn admin-btn--primary">Применить</button>
+          <a href="{% url 'users_admin:withdrawals_list' %}" class="admin-btn admin-btn--ghost">Сбросить</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;">
+        <h3 class="admin-card__title">Список заявок</h3>
+
+        <form method="post" action="{% url 'users_admin:withdrawals_run_check_sent' %}">
+          {% csrf_token %}
+          <button type="submit" class="admin-btn admin-btn--ghost">Проверить SENT автоматически</button>
+        </form>
+      </div>
+
+      {% if rows %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Валюта</th>
+                <th>Сумма</th>
+                <th>Адрес</th>
+                <th>Статус</th>
+                <th>Создана</th>
+                <th>TX Ref</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for wr in rows %}
+                <tr>
+                  <td>#{{ wr.id }}</td>
+                  <td>
+                    <a href="{% url 'users_admin:user_detail' wr.user_id %}">
+                      {{ wr.user.username }}
+                    </a>
+                  </td>
+                  <td>{{ wr.currency }}</td>
+                  <td>{{ wr.amount }}</td>
+                  <td class="admin-cell-break">{{ wr.to_address }}</td>
+                  <td>
+                    {% if wr.status == "PENDING_REVIEW" %}
+                      <span class="admin-badge admin-badge--warning">{{ wr.status }}</span>
+                    {% elif wr.status == "APPROVED" %}
+                      <span class="admin-badge admin-badge--info">{{ wr.status }}</span>
+                    {% elif wr.status == "SENT" %}
+                      <span class="admin-badge admin-badge--primary">{{ wr.status }}</span>
+                    {% elif wr.status == "CONFIRMED" %}
+                      <span class="admin-badge admin-badge--success">{{ wr.status }}</span>
+                    {% elif wr.status == "REJECTED" or wr.status == "CANCELED" %}
+                      <span class="admin-badge admin-badge--danger">{{ wr.status }}</span>
+                    {% else %}
+                      <span class="admin-badge admin-badge--muted">{{ wr.status }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ wr.created_at|date:"d.m.Y H:i" }}</td>
+                  <td class="admin-cell-break">{{ wr.tx_ref|default:"—" }}</td>
+                  <td>
+                    <div class="admin-table-actions">
+                      <a href="{% url 'users_admin:withdrawals_detail' wr.id %}" class="admin-btn admin-btn--ghost">
+                        Открыть
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Заявок на вывод нет.</div>
+      {% endif %}
+    </section>
+
+  </div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "admin/admin_base.html" %}
+{% load static %}
+
+{% block title %}Модерация текстовых продуктов{% endblock %}
+{% block page_title %}Модерация текстовых продуктов{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Проверка, одобрение и отклонение текстовых продуктов</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    {% include "admin/_config_banner.html" %}
+    {% include "admin/_filters_form.html" %}
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Список текстовых продуктов</h3>
+
+      {% if page_obj.object_list %}
+        <div class="admin-list-grid">
+          {% for p in page_obj.object_list %}
+            <article class="admin-list-card">
+              <div class="admin-list-card__main">
+                <div class="admin-list-card__meta">
+                  ID: {{ p.id }} • Автор: {{ p.owner.username }}{% if p.owner.email %} ({{ p.owner.email }}){% endif %}
+                </div>
+
+                <div class="admin-list-card__title">{{ p.title }}</div>
+
+                <div class="admin-list-card__desc">
+                  {{ p.description|default:"Без описания" }}
+                </div>
+
+                <div class="admin-list-card__badges">
+                  {% with st=p.status|default:"pending" %}
+                    <span class="admin-badge {% if st|lower == 'approved' %}admin-badge--success{% elif st|lower == 'rejected' %}admin-badge--danger{% else %}admin-badge--warning{% endif %}">
+                      {{ st|title }}
+                    </span>
+                  {% endwith %}
+
+                  {% if p.is_deleted %}
+                    <span class="admin-badge admin-badge--muted">Удалён</span>
+                  {% endif %}
+                  {% if not p.is_active %}
+                    <span class="admin-badge admin-badge--muted">Неактивен</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="admin-list-card__actions">
+                <a class="admin-btn admin-btn--ghost" href="{% url 'users_admin:text_product_detail' p.id %}">Детали</a>
+
+                <form action="{% url 'users_admin:approve_text_product' p.id %}" method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="quality" value="{{ p.quality|default_if_none:'80' }}">
+                  <input type="hidden" name="uniqueness" value="{{ p.uniqueness|default_if_none:'80' }}">
+                  <input type="hidden" name="spelling" value="{{ p.spelling|default_if_none:'80' }}">
+                  <button type="submit" class="admin-btn admin-btn--primary">Одобрить</button>
+                </form>
+
+                <a class="admin-btn admin-btn--danger" href="{% url 'users_admin:text_product_detail' p.id %}#reject-form">
+                  Отклонить
+                </a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+
+        <div class="admin-pagination">
+          {% if page_obj.has_previous %}
+            <a class="admin-btn admin-btn--ghost" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&owner={{ owner }}&status={{ status }}&currency={{ currency }}&visibility={{ visibility }}">Назад</a>
+          {% endif %}
+
+          <span class="admin-pagination__meta">
+            Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+          </span>
+
+          {% if page_obj.has_next %}
+            <a class="admin-btn admin-btn--ghost" href="?page={{ page_obj.next_page_number }}&q={{ q }}&owner={{ owner }}&status={{ status }}&currency={{ currency }}&visibility={{ visibility }}">Вперёд</a>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Ничего не найдено.</div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% load static csp %}
+{% load widget_tweaks %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Подтверждение входа — Ospyral</title>
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="auth-body">
+
+  <a class="auth-back" href="{% url 'login' %}" aria-label="Назад ко входу">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="auth-back__icon">
+      <path d="M14 7l-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </a>
+
+  <div class="bg-wrap" aria-hidden="true">
+    <canvas id="field"></canvas>
+    <canvas id="links"></canvas>
+    <div class="aurora"></div>
+  </div>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2 class="auth-title">Подтверждение 2FA</h2>
+
+      <p class="auth-subtitle" style="color:#aeb7d0; margin:0 0 18px;">
+        Для аккаунта <strong>{{ masked_email }}</strong> включена дополнительная защита.
+        Введите код из приложения Authenticator.
+      </p>
+
+      <p class="auth-subtitle" style="color:#d8b15c; margin:0 0 18px;">
+        Времени осталось: <strong id="totp-seconds">{{ seconds_left }}</strong> сек.
+      </p>
+
+      <form method="post" action="{% url 'login_totp' %}" class="auth-form" autocomplete="off" novalidate>
+        {% csrf_token %}
+
+        <input type="hidden" name="totp_code" value="{{ form.totp_code.value|default:'' }}">
+
+        <div class="field otp-wrap" data-otp-target="totp_code">
+          <div class="field-label">Код из Authenticator</div>
+          <div class="otp-grid">
+            <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+            <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+            <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+            <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+            <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+            <input class="otp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+          </div>
+
+          {% if form.totp_code.errors %}
+            <div class="field-error">{% for e in form.totp_code.errors %}{{ e }}{% endfor %}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="auth-button magnet">Подтвердить вход</button>
+      </form>
+
+      {% if form.non_field_errors %}
+        <div class="auth-error">
+          {% for err in form.non_field_errors %}{{ err }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="toast-stack" id="toast-stack">
+        {% for message in messages %}
+          <div class="auth-toast{% if message.tags %} {{ message.tags }}{% endif %}">{{ message }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="auth-footer">
+        Не удаётся войти? Вернитесь на <a href="{% url 'login' %}">страницу входа</a>.
+      </div>
+    </div>
+  </div>
+
+  <script defer src="{% static 'js/auth-bg.js' %}"></script>
+  <script defer src="{% static 'js/toast.js' %}"></script>
+  <script defer src="{% static 'js/lock-selection.js' %}"></script>
+  <script defer src="{% static 'js/auth-recovery.js' %}"></script>
+  <script nonce="{{request.csp_nonce}}">
+    (function () {
+      var el = document.getElementById("totp-seconds");
+      if (!el) return;
+      var left = parseInt(el.textContent || "0", 10);
+      function tick() {
+        if (isNaN(left) || left <= 0) {
+          window.location.href = "{% url 'login' %}";
+          return;
+        }
+        el.textContent = left;
+        left -= 1;
+        setTimeout(tick, 1000);
+      }
+      tick();
+    })();
+  </script>
+</body>
+</html>

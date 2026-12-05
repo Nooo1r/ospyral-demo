@@ -1,0 +1,50 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Панель модерации{% endblock %}
+{% block page_title %}Панель модерации{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Быстрый доступ к основным разделам управления</p>
+{% endblock %}
+
+{% block content %}
+  <section class="admin-dashboard">
+    <div class="admin-card">
+      <h3 class="admin-card__title">Добро пожаловать</h3>
+      <p class="admin-card__text">
+        Выберите раздел для работы с модерацией, пользователями и внутренними инструментами платформы.
+      </p>
+    </div>
+
+    <div class="admin-grid">
+      <a class="admin-card admin-card--link" href="{% url 'users_admin:review_text_products' %}">
+        <h3 class="admin-card__title">Текстовые продукты</h3>
+        <p class="admin-card__text">Проверка и модерация текстовых товаров.</p>
+      </a>
+
+      <a class="admin-card admin-card--link" href="{% url 'users_admin:review_artworks' %}">
+        <h3 class="admin-card__title">Артворки</h3>
+        <p class="admin-card__text">Проверка и модерация изображений и артов.</p>
+      </a>
+
+      <a class="admin-card admin-card--link" href="{% url 'users_admin:user_search' %}">
+        <h3 class="admin-card__title">Пользователи</h3>
+        <p class="admin-card__text">Поиск, просмотр и управление аккаунтами.</p>
+      </a>
+
+      <a class="admin-card admin-card--link" href="{% url 'users_admin:disputes_list' %}">
+        <h3 class="admin-card__title">Возвраты и споры</h3>
+        <p class="admin-card__text">Обработка жалоб, возвратов и спорных заказов.</p>
+      </a>
+
+      <a class="admin-card admin-card--link" href="{% url 'users_admin:news_list' %}">
+        <h3 class="admin-card__title">Новости</h3>
+        <p class="admin-card__text">Публикация и редактирование новостей платформы.</p>
+      </a>
+
+      <a class="admin-card admin-card--link" href="{% url 'users_admin:grant_osp' %}">
+        <h3 class="admin-card__title">Начисление OSP</h3>
+        <p class="admin-card__text">Ручные начисления баланса пользователям.</p>
+      </a>
+    </div>
+  </section>
+{% endblock %}

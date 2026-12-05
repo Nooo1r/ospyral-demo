@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}Магазин текстовой продукции{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/catalog_text_products.css' %}">
+{% endblock %}
+
+{% block body_class %}store-body{% endblock %}
+
+{% block content %}
+
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+  <header class="store-hero">
+    <div class="hero-inner">
+      <div class="hero-topline">
+        <div class="hero-kicker">
+          
+          <a href="/dashboard/" class="crumb">Ospyral</a>
+
+          <span class="sep">•</span>
+          <a href="/text-products/catalog/" class="crumb">Text Products Catalog</a>
+
+        </div>
+      </div>
+
+      <h1 class="hero-title">{% trans "Текстовая продукция" %}</h1>
+      <p class="hero-sub">{% trans "Премиальная информационная продукция. Приобретайте интересную продукцию со всего мира." %}</p>
+    </div>
+  </header>
+
+  <section class="filters-bar">
+    <form method="get" class="filters" id="storeSearchForm">
+      <input type="search" name="q" value="{{ q }}" class="flt flt-search"
+            placeholder="{% trans 'Поиск по названию или тегам…' %}">
+
+      <select name="cat" class="flt">
+        <option value="">{% trans "Все категории" %}</option>
+        {% for v,label in categories %}
+          <option value="{{ v }}" {% if cat == v %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="ccy" class="flt">
+        <option value="">Любая валюта</option>
+        {% for v,label in currencies %}
+          <option value="{{ v }}" {% if ccy == v %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+
+      <input type="number" inputmode="decimal" min="0" step="0.01"
+            name="price_min" value="{{ pmin }}" class="flt flt-num" placeholder="Цена от">
+      <input type="number" inputmode="decimal" min="0" step="0.01"
+            name="price_max" value="{{ pmax }}" class="flt flt-num" placeholder="Цена до">
+
+      <select name="sort" class="flt">
+        <option value="new"        {% if sort == "new" %}selected{% endif %}>Сначала новые</option>
+        <option value="price_asc"  {% if sort == "price_asc" %}selected{% endif %}>Дешевле</option>
+        <option value="price_desc" {% if sort == "price_desc" %}selected{% endif %}>Дороже</option>
+      </select>
+
+      <button type="submit" class="btn btn-primary">{% trans "Найти" %}</button>
+    </form>
+
+    <div class="filters-info">
+      <span class="dot"></span>
+      Стр. {{ page.number }} из {{ page.paginator.num_pages }}
+    </div>
+  </section>
+
+  <main class="tp-grid">
+    {% for p in products %}
+      {% with hex=p.owner.profile.bg_color %}
+        <a class="tp-card"
+          href="{% url 'public_view_text_product' p.pk %}"
+          style="--ribbon-color: {{ hex|default:'#5b61dc' }};"
+          aria-label="Открыть «{{ p.title }}»">
+
+          <div class="tp-head">
+            <div class="tp-chips">
+              {% if p.get_category_display %}
+                <span class="tp-chip">{{ p.get_category_display }}</span>
+              {% endif %}
+              {% if p.nsfw %}<span class="tp-chip danger" title="18+">NSFW</span>{% endif %}
+            </div>
+
+            {% if p.avg_rating is not None %}
+              <div class="tp-rating"
+                  aria-label="Рейтинг {{ p.avg_rating|floatformat:1 }} из 5"
+                  title="Рейтинг {{ p.avg_rating|floatformat:1 }} / 5">
+                <span class="vp-stars" style="--rating: {{ p.avg_rating|floatformat:1 }};" aria-hidden="true"></span>
+                <span class="vp-score">{{ p.avg_rating|floatformat:1 }}</span>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="tp-body">
+            <div class="tp-title" title="{{ p.title }}">{{ p.title }}</div>
+
+            <div class="tp-summary">
+              {{ p.description|default:"Без описания" }}
+            </div>
+          </div>
+
+          <div class="tp-foot">
+            <div class="tp-author" title="Автор: {{ p.owner.get_display_name|default:p.owner.username }}">
+              <span class="tp-author-label">Автор:</span>
+              <span class="tp-author-name">{{ p.owner.get_display_name|default:p.owner.username|truncatechars:26 }}</span>
+            </div>
+
+            <div class="tp-right">
+              <div class="tp-price">
+                <span class="tp-price-val">{{ p.price|floatformat:2 }}</span>
+                <span class="tp-currency">{{ p.currency }}</span>
+              </div>
+              <div class="tp-cta" aria-hidden="true">Смотреть →</div>
+            </div>
+          </div>
+
+        </a>
+      {% endwith %}
+    {% empty %}
+      <section class="empty-state">
+        <div class="empty-emoji">🕵️</div>
+        <h3>{% trans "Ничего не найдено" %}</h3>
+        <p>
+          {% trans "Попробуйте изменить запрос, снять часть фильтров или выбрать другую сортировку." %}
+        </p>
+      </section>
+    {% endfor %}
+  </main>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="pager" role="navigation" aria-label="Пагинация">
+      {% if page_obj.has_previous %}
+        <a class="page prev"
+          href="?q={{ q|urlencode }}&cat={{ cat|urlencode }}&ccy={{ ccy|urlencode }}&nsfw={{ nsfw|urlencode }}&price_min={{ pmin|urlencode }}&price_max={{ pmax|urlencode }}&sort={{ sort|urlencode }}&page={{ page_obj.previous_page_number }}">
+          ‹ Предыдущая
+        </a>
+      {% endif %}
+
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <span class="page active" aria-current="page">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' or num == 1 or num == page_obj.paginator.num_pages %}
+          <a class="page"
+            href="?q={{ q|urlencode }}&cat={{ cat|urlencode }}&ccy={{ ccy|urlencode }}&nsfw={{ nsfw|urlencode }}&price_min={{ pmin|urlencode }}&price_max={{ pmax|urlencode }}&sort={{ sort|urlencode }}&page={{ num }}">
+            {{ num }}
+          </a>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <a class="page next"
+          href="?q={{ q|urlencode }}&cat={{ cat|urlencode }}&ccy={{ ccy|urlencode }}&nsfw={{ nsfw|urlencode }}&price_min={{ pmin|urlencode }}&price_max={{ pmax|urlencode }}&sort={{ sort|urlencode }}&page={{ page_obj.next_page_number }}">
+          Следующая ›
+        </a>
+      {% endif %}
+    </nav>
+  {% endif %}
+
+<script src="{% static 'js/catalog_text_products.js' %}" defer></script>
+<script defer src="{% static 'js/all_store_bg.js' %}"></script>
+
+{% endblock %}

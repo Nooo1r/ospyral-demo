@@ -1,0 +1,77 @@
+.night-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(1400px 800px at 50% -10%,
+      rgba(46, 74, 130, 0.45),
+      transparent 70%
+    ),
+    radial-gradient(1200px 700px at 0% 100%,
+      rgba(6, 10, 24, 0.95),
+      #02030b 55%,
+      #000000 100%
+    );
+  background-attachment: fixed;
+  filter: saturate(1.05) contrast(1.03);
+}
+
+
+.snow-layer {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.snowflake {
+  position: absolute;
+  top: -10vh;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.6);
+  filter: blur(0.3px);
+  opacity: 0.9;
+  will-change: transform, opacity;
+  animation-name: snow-fall-float;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+  animation-duration: var(--fall-duration, 12s);
+}
+
+.snowflake--big {
+  filter: blur(0.7px);
+}
+
+@keyframes snow-fall-float {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(var(--drift-x, 0px), 50vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift-x, 0px) * 1.4), 110vh, 0);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .snowflake {
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-layer,
+  .night-sky {
+    display: none !important;
+  }
+}

@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Администрация{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="admin-body">
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-sidebar__brand">
+        <h1 class="admin-sidebar__title">Ospyral Admin</h1>
+        <p class="admin-sidebar__subtitle">Панель управления</p>
+      </div>
+
+      <nav class="admin-nav" aria-label="Навигация по админке">
+        <a href="{% url 'users_admin:admin_index' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name == 'admin_index' %}is-active{% endif %}">
+          Главная
+        </a>
+
+        <a href="{% url 'users_admin:review_text_products' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in review_text_products_urls %}is-active{% endif %}">
+          Текстовые продукты
+        </a>
+
+        <a href="{% url 'users_admin:review_artworks' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in review_artworks_urls %}is-active{% endif %}">
+          Артворки
+        </a>
+
+        <a href="{% url 'users_admin:disputes_list' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in disputes_urls %}is-active{% endif %}">
+          Споры и escrow
+        </a>
+
+        <a href="{% url 'users_admin:withdrawals_list' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name == 'withdrawals_list' or request.resolver_match.url_name == 'withdrawals_detail' or request.resolver_match.url_name == 'withdrawals_approve' or request.resolver_match.url_name == 'withdrawals_reject' or request.resolver_match.url_name == 'withdrawals_mark_sent' or request.resolver_match.url_name == 'withdrawals_cancel' or request.resolver_match.url_name == 'withdrawals_run_check_sent' %}is-active{% endif %}">
+          Выводы
+        </a>
+
+        <a href="{% url 'users_admin:finance_dashboard' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in finance_urls and request.resolver_match.url_name != 'withdrawals_list' and request.resolver_match.url_name != 'withdrawals_detail' and request.resolver_match.url_name != 'withdrawals_approve' and request.resolver_match.url_name != 'withdrawals_reject' and request.resolver_match.url_name != 'withdrawals_mark_sent' and request.resolver_match.url_name != 'withdrawals_cancel' and request.resolver_match.url_name != 'withdrawals_run_check_sent' %}is-active{% endif %}">
+          Финансы
+        </a>
+
+        <a href="{% url 'users_admin:user_search' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in user_urls %}is-active{% endif %}">
+          Пользователи
+        </a>
+
+        <a href="{% url 'users_admin:news_list' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in news_urls %}is-active{% endif %}">
+          Новости
+        </a>
+
+        <a href="{% url 'users_admin:grant_osp' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in osp_urls %}is-active{% endif %}">
+          Начислить OSP
+        </a>
+
+        <a href="{% url 'users_admin:reports_list' %}"
+          class="admin-nav__link {% if request.resolver_match.url_name in reports_urls %}is-active{% endif %}">
+          Репорты
+        </a>
+      </nav>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <h2 class="admin-topbar__title">{% block page_title %}Панель администрации{% endblock %}</h2>
+          {% block page_subtitle %}
+            <p class="admin-topbar__subtitle">Управление платформой и модерацией</p>
+          {% endblock %}
+        </div>
+      </header>
+
+      {% if messages %}
+        <section class="admin-messages" aria-label="Системные сообщения">
+          {% for m in messages %}
+            <div class="admin-alert admin-alert--{{ m.tags|default:'info' }}">
+              {{ m }}
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+      <main class="admin-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,319 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+{% block title %}VIP и элементы{% endblock %}
+{% block body_class %}wallets-page vip-page{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="vip-store-page wallets-shell">
+  <div class="wallets-layout vip-store-layout">
+
+    <header class="wallets-hero glass-panel vip-store-hero">
+      <div class="wallets-hero__top">
+        <div class="vip-store-hero__main">
+          <p class="wallets-hero__eyebrow">Ospyral Store</p>
+          <h1 class="wallets-hero__title">VIP и элементы</h1>
+          <p class="wallets-hero__subtitle">
+            Здесь можно усиливать профиль, открывать VIP-уровни и пополнять запас элементов.
+            Текущий курс элементов: <strong>{{ elements_rate_hint }}</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__stats vip-store-stats">
+        <div class="wallets-stat wallets-stat--accent">
+          <span class="wallets-stat__label">Баланс OSP</span>
+          <span class="wallets-stat__value">{{ osp_wallet.balance_display|floatformat:2 }} OSP</span>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Элементы</span>
+          <span class="wallets-stat__value">{{ profile.elements_balance }}</span>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Активный VIP</span>
+          <span class="wallets-stat__value">
+            {% if current %}
+              {{ current.plan.title }}
+            {% else %}
+              Нет
+            {% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'wallets' %}" class="wallets-btn wallets-btn--gold">К кошелькам</a>
+          <a href="{% url 'ledger_history' %}" class="wallets-btn wallets-btn--dark">История операций</a>
+        </div>
+
+        <div class="wallets-shortcuts wallets-shortcuts--secondary">
+          <a href="{% url 'my_sales' %}" class="wallets-btn wallets-btn--dark">Продажи</a>
+          <a href="{% url 'my_purchases' %}" class="wallets-btn wallets-btn--dark">Покупки</a>
+        </div>
+      </div>
+
+      {% if current %}
+      <div class="vip-store-current">
+        <div class="vip-store-current__title">Текущий VIP активен</div>
+        <div class="vip-store-current__meta">
+          <span>{{ current.plan.title }}</span>
+          <span>до {{ current.end_at|date:"d.m.Y H:i" }}</span>
+        </div>
+        <p class="vip-store-current__note">
+          Более сильный VIP можно купить только с подтверждением перезаписи.
+          Текущий активный VIP завершится сразу, остаток времени не переносится.
+        </p>
+      </div>
+      {% else %}
+      <div class="vip-store-current vip-store-current--empty">
+        <div class="vip-store-current__title">Активного VIP пока нет</div>
+        <p class="vip-store-current__note">
+          Можно свободно приобрести любой доступный VIP-план.
+        </p>
+      </div>
+      {% endif %}
+    </header>
+
+    <main class="wallets-main wallets-main--full">
+      <section class="glass-panel vip-store-section">
+        <div class="section-head">
+          <h2 class="section-title">VIP-магазин</h2>
+          <p class="section-subtitle">
+            Усиливай профиль и открывай VIP-оформление. Повторная покупка VIP того же уровня или ниже текущего недоступна.
+          </p>
+        </div>
+
+        <div class="vip-level-grid">
+          <article class="vip-level-card vip-level-card--gold {% if current and current.plan.level == 'GOLD' %}is-current{% endif %}">
+            <div class="vip-level-card__head">
+              <h3 class="vip-level-card__title">Gold VIP</h3>
+              <span class="vip-level-card__badge">+40 000 популярности</span>
+            </div>
+
+            <ul class="vip-level-card__list">
+              <li>Золотой VIP-стиль профиля</li>
+              <li>Приоритет в магазине</li>
+              <li>Лимит загрузки: 1 продукт / 2 дня</li>
+            </ul>
+
+            <div class="vip-level-card__offers">
+              {% for plan in plans_by_level.GOLD %}
+              <div class="vip-offer-row {% if plan.duration_days == 30 %}is-recommended{% endif %}">
+                <div class="vip-offer-row__meta">
+                  <div class="vip-offer-row__duration">{{ plan.duration_label }}</div>
+                  <div class="vip-offer-row__code">{{ plan.code }}</div>
+                </div>
+
+                <div class="vip-offer-row__actions">
+                  <div class="vip-offer-row__price price" data-micros="{{ plan.price_osp_micros }}" data-currency="OSP">… OSP</div>
+
+                  {% if current and plan.level_rank <= current.level_rank %}
+                    <button type="button" class="btn ghost" disabled>Недоступно</button>
+                  {% else %}
+                    <button
+                      type="button"
+                      class="btn primary js-open-store-modal"
+                      data-kind="vip"
+                      data-action="{% url 'buy_vip' plan.id %}"
+                      data-title="{{ plan.title|escape }}"
+                      data-subtitle="{{ plan.duration_label|escape }}"
+                      data-price-micros="{{ plan.price_osp_micros }}"
+                      data-currency="OSP"
+                      data-confirm-label="Подтвердить VIP"
+                      data-requires-overwrite="{% if current and plan.level_rank > current.level_rank %}1{% else %}0{% endif %}"
+                      data-warning="{% if current and plan.level_rank > current.level_rank %}У вас уже активен {{ current.plan.title }}. После подтверждения текущий VIP завершится, а новый начнёт действовать сразу.{% else %}Подтвердите покупку VIP-плана. Средства будут списаны сразу.{% endif %}"
+                    >
+                      Купить
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+              {% empty %}
+              <div class="vip-offer-empty">Планы Gold пока не добавлены.</div>
+              {% endfor %}
+            </div>
+          </article>
+
+          <article class="vip-level-card vip-level-card--star {% if current and current.plan.level == 'STAR' %}is-current{% endif %}">
+            <div class="vip-level-card__head">
+              <h3 class="vip-level-card__title">Star VIP</h3>
+              <span class="vip-level-card__badge">+100 000 популярности</span>
+            </div>
+
+            <ul class="vip-level-card__list">
+              <li>Звёздный VIP-стиль профиля</li>
+              <li>Более высокий приоритет в магазине</li>
+              <li>Лимит загрузки: 1 продукт / день</li>
+            </ul>
+
+            <div class="vip-level-card__offers">
+              {% for plan in plans_by_level.STAR %}
+              <div class="vip-offer-row {% if plan.duration_days == 30 %}is-recommended{% endif %}">
+                <div class="vip-offer-row__meta">
+                  <div class="vip-offer-row__duration">{{ plan.duration_label }}</div>
+                  <div class="vip-offer-row__code">{{ plan.code }}</div>
+                </div>
+
+                <div class="vip-offer-row__actions">
+                  <div class="vip-offer-row__price price" data-micros="{{ plan.price_osp_micros }}" data-currency="OSP">… OSP</div>
+
+                  {% if current and plan.level_rank <= current.level_rank %}
+                    <button type="button" class="btn ghost" disabled>Недоступно</button>
+                  {% else %}
+                    <button
+                      type="button"
+                      class="btn primary js-open-store-modal"
+                      data-kind="vip"
+                      data-action="{% url 'buy_vip' plan.id %}"
+                      data-title="{{ plan.title|escape }}"
+                      data-subtitle="{{ plan.duration_label|escape }}"
+                      data-price-micros="{{ plan.price_osp_micros }}"
+                      data-currency="OSP"
+                      data-confirm-label="Подтвердить VIP"
+                      data-requires-overwrite="{% if current and plan.level_rank > current.level_rank %}1{% else %}0{% endif %}"
+                      data-warning="{% if current and plan.level_rank > current.level_rank %}У вас уже активен {{ current.plan.title }}. После подтверждения текущий VIP завершится, а новый начнёт действовать сразу.{% else %}Подтвердите покупку VIP-плана. Средства будут списаны сразу.{% endif %}"
+                    >
+                      Купить
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+              {% empty %}
+              <div class="vip-offer-empty">Планы Star пока не добавлены.</div>
+              {% endfor %}
+            </div>
+          </article>
+
+          <article class="vip-level-card vip-level-card--galaxy {% if current and current.plan.level == 'GALAXY' %}is-current{% endif %}">
+            <div class="vip-level-card__head">
+              <h3 class="vip-level-card__title">Galaxy VIP</h3>
+              <span class="vip-level-card__badge">+250 000 популярности</span>
+            </div>
+
+            <ul class="vip-level-card__list">
+              <li>Галактический VIP-стиль профиля</li>
+              <li>Максимальный приоритет в магазине</li>
+              <li>Ускоренный режим публикации</li>
+            </ul>
+
+            <div class="vip-level-card__offers">
+              {% for plan in plans_by_level.GALAXY %}
+              <div class="vip-offer-row {% if plan.duration_days == 30 %}is-recommended{% endif %}">
+                <div class="vip-offer-row__meta">
+                  <div class="vip-offer-row__duration">{{ plan.duration_label }}</div>
+                  <div class="vip-offer-row__code">{{ plan.code }}</div>
+                </div>
+
+                <div class="vip-offer-row__actions">
+                  <div class="vip-offer-row__price price" data-micros="{{ plan.price_osp_micros }}" data-currency="OSP">… OSP</div>
+
+                  {% if current and plan.level_rank <= current.level_rank %}
+                    <button type="button" class="btn ghost" disabled>Недоступно</button>
+                  {% else %}
+                    <button
+                      type="button"
+                      class="btn primary js-open-store-modal"
+                      data-kind="vip"
+                      data-action="{% url 'buy_vip' plan.id %}"
+                      data-title="{{ plan.title|escape }}"
+                      data-subtitle="{{ plan.duration_label|escape }}"
+                      data-price-micros="{{ plan.price_osp_micros }}"
+                      data-currency="OSP"
+                      data-confirm-label="Подтвердить VIP"
+                      data-requires-overwrite="{% if current and plan.level_rank > current.level_rank %}1{% else %}0{% endif %}"
+                      data-warning="{% if current and plan.level_rank > current.level_rank %}У вас уже активен {{ current.plan.title }}. После подтверждения текущий VIP завершится, а новый начнёт действовать сразу.{% else %}Подтвердите покупку VIP-плана. Средства будут списаны сразу.{% endif %}"
+                    >
+                      Купить
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+              {% empty %}
+              <div class="vip-offer-empty">Планы Galaxy пока не добавлены.</div>
+              {% endfor %}
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="glass-panel vip-store-section">
+        <div class="section-head">
+          <h2 class="section-title">Магазин элементов</h2>
+          <p class="section-subtitle">
+            Фиксированные наборы элементов для быстрой покупки без ручного ввода суммы.
+          </p>
+        </div>
+
+        <div class="element-pack-grid">
+          {% for pack in element_packs %}
+          <article class="element-pack-card {% if pack.badge == 'Популярно' %}is-popular{% endif %}">
+            <div class="element-pack-card__head">
+              <h3 class="element-pack-card__title">{{ pack.title }}</h3>
+              <span class="element-pack-card__badge">{{ pack.badge }}</span>
+            </div>
+
+            <div class="element-pack-card__amount">{{ pack.elements }} элементов</div>
+            <p class="element-pack-card__note">{{ pack.note }}</p>
+
+            <div class="element-pack-card__footer">
+              <div class="element-pack-card__price price" data-micros="{{ pack.price_osp_micros }}" data-currency="OSP">… OSP</div>
+              <button
+                type="button"
+                class="btn primary js-open-store-modal"
+                data-kind="elements"
+                data-action="{% url 'buy_elements_pack' pack.code %}"
+                data-title="{{ pack.title|escape }}"
+                data-subtitle="{{ pack.elements }} элементов"
+                data-price-micros="{{ pack.price_osp_micros }}"
+                data-currency="OSP"
+                data-confirm-label="Подтвердить покупку"
+                data-requires-overwrite="0"
+                data-warning="Подтвердите покупку набора элементов. Средства будут списаны сразу, а элементы мгновенно зачислятся на баланс."
+              >
+                Купить
+              </button>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<form id="store-confirm-form" method="post" class="vip-store-hidden-form">
+  {% csrf_token %}
+  <input type="hidden" name="confirm_purchase" value="1">
+  <input type="hidden" name="allow_overwrite" id="store-confirm-overwrite" value="0">
+</form>
+
+<div class="vip-store-modal" id="store-confirm-modal" hidden aria-hidden="true">
+  <div class="vip-store-modal__backdrop" data-store-modal-close></div>
+  <div class="vip-store-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="store-confirm-title">
+    <button type="button" class="vip-store-modal__close" data-store-modal-close aria-label="Закрыть">×</button>
+
+    <div class="vip-store-modal__eyebrow">Подтверждение покупки</div>
+    <h3 class="vip-store-modal__title" id="store-confirm-title">Покупка</h3>
+    <p class="vip-store-modal__subtitle" id="store-confirm-subtitle"></p>
+
+    <div class="vip-store-modal__price price" id="store-confirm-price" data-micros="0" data-currency="OSP">0.00 OSP</div>
+
+    <p class="vip-store-modal__warning" id="store-confirm-warning"></p>
+
+    <div class="vip-store-modal__actions">
+      <button type="button" class="btn ghost" data-store-modal-close>Отмена</button>
+      <button type="button" class="btn primary" id="store-confirm-submit">Подтвердить</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/vip_plans.js' %}"></script>
+{% endblock %}

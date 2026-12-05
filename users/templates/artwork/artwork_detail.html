@@ -1,0 +1,155 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ artwork.title }} — предпросмотр</title>
+  <link rel="stylesheet" href="{% static 'css/artwork_detail.css' %}">
+</head>
+<body>
+  
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+  <div class="artwork-detail-wrapper">
+    <h1 class="title">
+      {{ artwork.title }}
+      {% if artwork.status %}
+        <span class="status-pill {{ artwork.status }}">{{ artwork.get_status_display }}</span>
+      {% endif %}
+      <span class="owner-pill">Мой продукт</span>
+      <span class="nsfw-pill" {% if not artwork.nsfw %}style="display:none"{% endif %}>NSFW</span>
+    </h1>
+
+    <div class="meta">
+      <p><span>Категория:</span> {{ artwork.get_category_display }}</p>
+      <p>
+        <span>Цена:</span>
+        {% if artwork.currency == 'USDT' %}
+          ${{ artwork.price|floatformat:2 }}
+        {% elif artwork.currency == 'OSP' %}
+          {{ artwork.price|floatformat:2 }} OSP
+        {% else %}
+          {{ artwork.price|floatformat:2 }} <span class="text-muted">(Неизвестная валюта)</span>
+        {% endif %}
+      </p>
+      <p class="art-author">
+        <span>Автор:</span>
+        {% if profile_url %}
+          <a class="author-link" href="{{ profile_url }}">{{ artwork.owner.username }}</a>
+        {% else %}
+          <a class="author-link" href="{% url 'user_profile' artwork.owner.username %}">{{ artwork.owner.username }}</a>
+        {% endif %}
+      </p>
+      <p><span>Доступных копий:</span> {{ artwork.available_copies }}</p>
+      <p><span>Описание:</span> {{ artwork.description|default:"Без описания." }}</p>
+    </div>
+
+    <section class="tech-meta">
+      <h2 class="section-title">Техническая информация:</h2>
+      <ul class="kv kv--pills">
+        <li><span>Статус</span><b>{{ artwork.get_status_display }}</b></li>
+        <li><span>В продаже</span><b>{{ artwork.is_active|yesno:"Да,Нет" }}</b></li>
+
+        {% if artwork.blocked_until %}
+          <li><span>Блок до</span><b>{{ artwork.blocked_until|date:"d.m.Y H:i" }}</b></li>
+        {% endif %}
+        {% if artwork.block_reason %}
+          <li><span>Причина блокировки</span><b>{{ artwork.block_reason }}</b></li>
+        {% endif %}
+        {% if artwork.rejection_reason %}
+          <li class="danger"><span>Причина отклонения</span><b>{{ artwork.rejection_reason }}</b></li>
+        {% endif %}
+      </ul>
+    </section>
+
+    <div class="actions">
+      {% if artwork.status == 'draft' %}
+        {% if pages %}
+          <form method="post" action="{% url 'submit_for_review' pk=artwork.id %}">
+            {% csrf_token %}
+            <button class="btn btn-primary" type="submit">Отправить на модерацию</button>
+          </form>
+        {% else %}
+          <button class="btn btn-secondary" disabled>Добавьте хотя бы одну страницу</button>
+        {% endif %}
+      {% endif %}
+
+      {% if artwork.status == 'approved' %}
+        <form
+          hx-post="{% url 'toggle_sale_artwork' artwork.id %}"
+          hx-target="this"
+          hx-swap="outerHTML"
+          method="post"
+          class="inline"
+        >
+          {% csrf_token %}
+          {% if artwork.is_active %}
+            <button class="btn btn-danger" type="submit">Остановить продажу</button>
+          {% else %}
+            <button class="btn btn-primary" type="submit">Возобновить продажу</button>
+          {% endif %}
+        </form>
+      {% endif %}
+
+      <form action="{% url 'delete_artwork' artwork.pk %}" method="post" class="inline" onsubmit="return confirm('Удалить из продажи?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Удалить</button>
+      </form>
+
+      <a class="btn btn-secondary" href="{% url 'artwork_viewer' artwork.id %}">Полноэкранный просмотр</a>
+    </div>
+
+    {% if artwork.nsfw %}
+      <div class="nsfw-banner">
+        Этот альбом отмечен как NSFW / 18+. Перед отправкой на модерацию убедитесь, что у всех страниц есть цензурная версия.
+      </div>
+    {% endif %}
+
+    <h2 id="pages-title" class="section-title">Страницы</h2>
+
+    <div class="owner-toolbar">
+      <div class="segmented" role="tablist" aria-label="Показ изображений">
+        <button type="button" class="seg active" data-view="auto" aria-pressed="true">Авто</button>
+        <button type="button" class="seg" data-view="censored">Цензура</button>
+        <button type="button" class="seg" data-view="original">Оригинал</button>
+      </div>
+    </div>
+
+    <section aria-labelledby="pages-title">
+      <div class="page-gallery no-copy" data-mode="auto" id="pageGallery">
+        {% for p in pages %}
+          <div class="page-card" data-has-cens="{% if p.censored_image %}1{% else %}0{% endif %}">
+
+            <a href="{% url 'artwork_viewer' artwork.id %}?page={{ forloop.counter }}">
+              {% if p.censored_image %}
+                <img class="img censored"
+                     src="{{ p.censored_image.url }}"
+                     alt="Страница {{ forloop.counter }} (ценз.)"
+                     draggable="false">
+              {% endif %}
+              <img class="img original"
+                   src="{{ p.image.url }}"
+                   alt="Страница {{ forloop.counter }}"
+                   draggable="false">
+            </a>
+
+            <figcaption class="page-number">Страница {{ forloop.counter }}</figcaption>
+          </div>
+        {% empty %}
+          <p class="no-pages">Страниц пока нет</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <script src="{% static 'js/product_view_bg.js' %}" defer></script>
+
+  <script src="{% static 'js/artwork.bundle.js' %}" defer></script>
+  <script src="{% static 'vendor/htmx-2.0.8.min.js' %}" defer></script>
+
+</body>
+</html>

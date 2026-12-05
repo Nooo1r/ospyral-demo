@@ -1,0 +1,357 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+{% block title %}Вывод средств{% endblock %}
+{% block body_class %}wallets-page withdraw-page{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell withdraw-shell">
+  <div class="wallets-layout withdraw-layout">
+
+    <header class="wallets-hero glass-panel withdraw-hero">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Управление выводами</p>
+          <h1 class="wallets-hero__title">Вывод средств</h1>
+          <p class="wallets-hero__subtitle">
+            Отдельная страница вывода с подтверждением по email, лимитами и последними заявками.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__stats">
+        <div class="wallets-stat wallets-stat--accent">
+          <span class="wallets-stat__label">TON баланс</span>
+          <strong class="wallets-stat__value">
+            {% if ton_wallet %}{{ ton_wallet.available_decimal|default:ton_wallet.balance|floatformat:6 }}{% else %}0{% endif %}
+          </strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">USDT баланс</span>
+          <strong class="wallets-stat__value">
+            {% if usdt_wallet %}{{ usdt_wallet.available_decimal|default:usdt_wallet.balance|floatformat:6 }}{% else %}0{% endif %}
+          </strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Выводы</span>
+          <strong class="wallets-stat__value">
+            {% if withdrawals_enabled %}Вкл{% else %}Выкл{% endif %}
+          </strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Заявки</span>
+          <strong class="wallets-stat__value">{{ withdraw_requests|length }}</strong>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'wallets' %}" class="wallets-btn wallets-btn--dark">К кошелькам</a>
+          <a href="{% url 'ledger_history' %}" class="wallets-btn wallets-btn--gold">История</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full withdraw-main">
+      <section class="withdraw-top-grid">
+        <section class="wallet-grid-section">
+          <div class="section-head">
+            <h2 class="section-title">Подключение TON-кошелька</h2>
+            <p class="section-subtitle">
+              Без микропереводов: подключение через TON Connect и криптографическое подтверждение владения адресом.
+            </p>
+          </div>
+
+          <div class="glass-panel wallets-panel withdraw-card" id="ton-link-card">
+            <p class="subnote withdraw-intro-note">
+              Мы больше не используем проверочные переводы. Кошелёк подключается через TON Connect, а адрес подтверждается через ton_proof.
+            </p>
+
+            <input type="hidden" id="ton-link-csrf" value="{{ csrf_token }}">
+
+            <div class="kv-panel withdraw-kv-panel">
+              <div class="kv-grid">
+                <div class="label">Текущий адрес</div>
+                <code id="current-ton-wallet-address">
+                  {% if ton_external_wallet and ton_external_wallet.address %}
+                    {{ ton_external_wallet.address }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </code>
+
+                <div class="label">Статус</div>
+                <div id="current-ton-wallet-state" class="subnote">
+                  {% if ton_external_wallet and ton_external_wallet.verified_at %}
+                    Адрес подтверждён через TON Connect
+                  {% else %}
+                    Внешний TON-адрес пока не подключён
+                  {% endif %}
+                </div>
+
+                <div class="label">Последнее подтверждение</div>
+                <div class="subnote">
+                  {% if ton_external_wallet and ton_external_wallet.verified_at %}
+                    {{ ton_external_wallet.verified_at|date:"d.m.Y H:i" }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions withdraw-ton-actions">
+              <button id="btn-tonconnect-open" type="button" class="btn primary">Подключить TON Connect</button>
+
+              {% if ton_external_wallet %}
+                <button id="btn-tonconnect-unlink" type="button" class="btn ghost">Отвязать адрес</button>
+              {% endif %}
+            </div>
+
+            <div id="tonconnect-status" class="subnote withdraw-status-line"></div>
+          </div>
+        </section>
+
+        <section class="wallet-grid-section">
+          <div class="section-head">
+            <h2 class="section-title">Статус операций</h2>
+            <p class="section-subtitle">Текущие лимиты и условия вывода.</p>
+          </div>
+
+          <div class="wallets-side-card glass-panel withdraw-status-card" id="operations-status-card">
+            <div class="wallets-info-list">
+              <div class="wallets-info-item">
+                <span>Выводы</span>
+                <strong>{% if withdrawals_enabled %}включены{% else %}отключены{% endif %}</strong>
+              </div>
+              <div class="wallets-info-item">
+                <span>Минимум TON</span>
+                <strong>{{ withdraw_min_ton|floatformat:2 }} TON</strong>
+              </div>
+              <div class="wallets-info-item">
+                <span>Лимит TON за 24ч</span>
+                <strong>{{ withdraw_daily_limit_ton|floatformat:2 }} TON</strong>
+              </div>
+              <div class="wallets-info-item">
+                <span>Минимум USDT</span>
+                <strong>{{ withdraw_min_usdt|floatformat:2 }} USDT</strong>
+              </div>
+              <div class="wallets-info-item">
+                <span>Лимит USDT за 24ч</span>
+                <strong>{{ withdraw_daily_limit_usdt|floatformat:2 }} USDT</strong>
+              </div>
+            </div>
+
+            <p class="subnote withdraw-footnote">
+              {% if withdraw_require_2fa %}Для вывода требуется подтверждение по email.{% endif %}
+              {% if is_withdraw_in_cooldown and withdraw_cooldown_until %}
+                Ограничение для новых аккаунтов действует до {{ withdraw_cooldown_until|date:"d.m.Y H:i" }}.
+              {% endif %}
+            </p>
+          </div>
+        </section>
+      </section>
+
+      <section class="wallet-grid-section">
+        <div class="section-head">
+          <h2 class="section-title">Создать заявку на вывод</h2>
+          <p class="section-subtitle">Заполните параметры вывода, подтвердите код и отправьте заявку.</p>
+        </div>
+
+        <div class="wallets-side-card glass-panel withdraw-form-card" id="withdraw-card">
+          {% if not withdrawals_enabled %}
+            <div class="withdraw-alert">
+              <strong>Выводы отключены.</strong> Заявки временно не принимаются.
+            </div>
+          {% endif %}
+
+          <form id="withdraw-form" method="post" action="{% url 'create_withdraw_request' %}">
+            {% csrf_token %}
+
+            <fieldset {% if not withdrawals_enabled %}disabled{% endif %} class="withdraw-fieldset">
+              <div class="withdraw-step">
+                <div class="label withdraw-step__label">Шаг 1. Параметры вывода</div>
+
+                <div class="withdraw-form-grid">
+                  <div class="withdraw-form-col">
+                    <div class="label">Валюта</div>
+                    <select id="withdraw-currency" name="currency" class="form-control">
+                      <option value="TON">TON</option>
+                      <option value="USDT">USDT (Jetton on TON)</option>
+                    </select>
+                  </div>
+
+                  <div class="withdraw-form-col">
+                    <div class="label">Сумма</div>
+                    <input id="withdraw-amount"
+                           name="amount"
+                           class="form-control"
+                           inputmode="decimal"
+                           placeholder="Например: 1.5"
+                           required>
+                    <small class="subnote withdraw-help">
+                      Мин. TON: {{ withdraw_min_ton|floatformat:2 }} | Лимит/24ч TON: {{ withdraw_daily_limit_ton|floatformat:2 }}<br>
+                      Мин. USDT: {{ withdraw_min_usdt|floatformat:2 }} | Лимит/24ч USDT: {{ withdraw_daily_limit_usdt|floatformat:2 }}
+                    </small>
+                  </div>
+                </div>
+
+                <div class="withdraw-address-block">
+                  <div class="label">Адрес получателя (внешний TON-адрес)</div>
+                  <input id="withdraw-address"
+                         name="to_address"
+                         class="form-control"
+                         placeholder="EQ..."
+                         value="{{ withdraw_default_ton_address }}"
+                         required>
+                  <small class="subnote">Для TON и USDT вывод идёт на TON-адрес.</small>
+                </div>
+              </div>
+
+              {% if withdraw_require_2fa %}
+              <div class="withdraw-step">
+                <div class="label withdraw-step__label">Шаг 2. Подтверждение по email</div>
+
+                <div class="withdraw-form-grid withdraw-form-grid--otp">
+                  <div class="withdraw-form-col">
+                    <div class="label">OTP (код из email)</div>
+                    <input id="withdraw-otp"
+                           name="otp"
+                           class="form-control"
+                           inputmode="numeric"
+                           autocomplete="one-time-code"
+                           placeholder="6 цифр">
+                    <small class="subnote">Если код не вводить — при первой попытке вывода он будет отправлен автоматически.</small>
+                  </div>
+
+                  <div class="withdraw-form-col withdraw-form-col--actions">
+                    <div class="withdraw-otp-actions">
+                      <button id="btn-withdraw-2fa-start" type="button" class="btn ghost">Получить код</button>
+                      <button id="btn-withdraw-2fa-verify" type="button" class="btn" disabled>Проверить код</button>
+                    </div>
+
+                    <small id="withdraw-2fa-timer" class="subnote withdraw-timer"></small>
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+
+              <div class="withdraw-step">
+                <div class="label withdraw-step__label">Шаг 3. Отправка заявки</div>
+
+                <button id="btn-withdraw-submit"
+                        type="submit"
+                        class="btn primary"
+                        {% if withdraw_require_2fa %}disabled{% endif %}>
+                  Отправить заявку
+                </button>
+
+                <small class="subnote withdraw-submit-help">
+                  {% if withdraw_require_2fa %}
+                    Сначала получите и подтвердите код, затем отправьте заявку.
+                  {% else %}
+                    После отправки заявка уйдёт на проверку.
+                  {% endif %}
+                </small>
+              </div>
+            </fieldset>
+          </form>
+
+          {% if is_withdraw_in_cooldown and withdraw_cooldown_until %}
+            <p class="subnote withdraw-cooldown-note">
+              Для вашего аккаунта вывод временно недоступен до {{ withdraw_cooldown_until|date:"d.m.Y H:i" }}.
+            </p>
+          {% endif %}
+
+          <div id="withdraw-status" class="subnote withdraw-status-line"></div>
+        </div>
+      </section>
+
+      <section class="wallets-history-block">
+        <div class="section-head">
+          <h2 class="section-title">Мои заявки на вывод</h2>
+          <p class="section-subtitle">История ваших последних заявок и их текущий статус.</p>
+        </div>
+
+        <div class="glass-panel wallets-panel">
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Дата/время</th>
+                  <th>Валюта / сумма</th>
+                  <th>Адрес</th>
+                  <th>Статус</th>
+                  <th>tx_ref</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for wr in withdraw_requests %}
+                  <tr>
+                    <td>#{{ wr.id }}</td>
+                    <td>{{ wr.created_at|date:"d.m.Y H:i" }}</td>
+                    <td><strong>{{ wr.currency }}</strong> / {{ wr.amount }}</td>
+                    <td>
+                      <div class="withdraw-table-copy-row">
+                        <code id="wr-addr-{{ wr.id }}" class="withdraw-table-code">{{ wr.to_address }}</code>
+                        <button class="btn copy" type="button" data-copy="#wr-addr-{{ wr.id }}">Скопировать</button>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="wr-badge" data-wr-status="{{ wr.status }}">{{ wr.status }}</span>
+                    </td>
+                    <td>
+                      {% if wr.status == "SENT" or wr.status == "CONFIRMED" %}
+                        {% if wr.tx_ref %}
+                          <code id="wr-tx-{{ wr.id }}" class="withdraw-table-code withdraw-table-code--small">{{ wr.tx_ref }}</code>
+                        {% else %}
+                          —
+                        {% endif %}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="6" class="subnote">Заявок пока нет.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ request.csp_nonce }}">
+  window.WALLETS_CONFIG = {
+    csrfToken: "{{ csrf_token|escapejs }}",
+
+    tonConnectManifestUrl: "{{ tonconnect_manifest_url|escapejs }}",
+    tonConnectPayloadUrl: "{% url 'wallet_connect_ton_payload' %}",
+    tonConnectVerifyUrl: "{% url 'wallet_connect_ton_proof_verify' %}",
+    tonConnectUnlinkUrl: "{% url 'wallet_connect_ton_unlink' %}",
+    tonConnectExpectedNetwork: "{{ tonconnect_network|escapejs }}",
+
+    withdrawCreateUrl: "{% url 'create_withdraw_request' %}",
+    withdraw2faStartUrl: "{% url 'start_withdraw_2fa' %}",
+    withdraw2faVerifyUrl: "{% url 'verify_withdraw_2fa' %}"
+  };
+
+  window.WITHDRAW_CREATE_URL = window.WALLETS_CONFIG.withdrawCreateUrl;
+  window.WITHDRAW_2FA_START_URL = window.WALLETS_CONFIG.withdraw2faStartUrl;
+  window.WITHDRAW_2FA_VERIFY_URL = window.WALLETS_CONFIG.withdraw2faVerifyUrl;
+</script>
+<script src="{% static 'js/wallets.js' %}" defer></script>
+{% endblock %}

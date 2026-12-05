@@ -1,0 +1,49 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Жалобы на возврат{% endblock %}
+{% block page_title %}Жалобы на возврат{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Legacy-раздел для рассмотрения старых refund request</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <h3 class="admin-card__title">Список жалоб</h3>
+
+      {% if refunds %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Тип заказа</th>
+                <th>Статус</th>
+                <th>Создана</th>
+                <th>Действие</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for refund in refunds %}
+                <tr>
+                  <td>#{{ refund.id }}</td>
+                  <td>{{ refund.user.username }}</td>
+                  <td>{{ refund.get_order_type_display }}</td>
+                  <td>{{ refund.status }}</td>
+                  <td>{{ refund.created_at|date:"d.m.Y H:i" }}</td>
+                  <td>
+                    <a href="{% url 'users_admin:resolve_refund' refund.id %}" class="admin-btn admin-btn--primary">
+                      Рассмотреть
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Нет жалоб на рассмотрение.</div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,305 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Мастерская — Ospyral{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/create_product_hub.css' %}">
+{% endblock %}
+
+{% block content %}
+  <canvas id="dashboard-starfield" aria-hidden="true"></canvas>
+  <div class="dashboard-gold-haze" aria-hidden="true"></div>
+
+    <header class="header">
+      <div class="header-logo"> 
+        <img class="ospyral-logo" src="{% static 'images/spyral.svg' %}"> <h4>Ospyral</h4>
+      </div>
+
+      <div class="header-actions">
+        <a class="user-profile-link" href="{% url 'edit_profile' %}">
+          <span class="user-name">{{ user.username }}</span>
+          <img
+            class="user-avatar"
+            src="{{ user.profile_image_url|default:'/static/images/placeholder.svg' }}"
+            alt="{{ user.username }}"
+            loading="lazy"
+          />
+        </a>
+      </div>
+
+      <div class="header-links">
+        <a href="{% url 'rules_overview' %}#terms"     class="header-link">Правила</a>
+        <a href="{% url 'rules_overview' %}#security"  class="header-link">Безопасность</a>
+        <a href="{% url 'about_us' %}"                 class="header-link">О нас</a>
+      </div>
+    </header>
+
+<div class="hub-root">
+  <div class="container hub-container">
+    <h2>Мастерская Ospyral</h2>
+
+    {% if blocked and remaining_seconds %}
+      <div class="alert alert-warning">
+        Бесплатный шаблон будет доступен через:
+        <strong><span id="cooldown-timer">—:—:—</span></strong>
+      </div>
+      <div id="hubRoot" data-remaining="{{ remaining_seconds }}"></div>
+    {% elif blocked %}
+      <div class="alert alert-warning">
+        Бесплатный шаблон временно недоступен.
+      </div>
+
+  {% else %}
+    <div class="alert alert-info alert-templates">
+      <div class="alert-templates__icon" aria-hidden="true">
+        📜
+      </div>
+      <div class="alert-templates__content">
+        <div class="alert-templates__label">
+          Доступно шаблонов для создания нового продукта:
+            {{ templates_left }}
+        </div>
+
+      </div>
+    </div>
+  {% endif %}
+
+        <div class="hub">
+          <div class="hub-cards">
+              
+            <a href="{% url 'add_text_product' %}" class="hub-card card-text" data-tilt>
+              <div class="card-3d">
+                <div class="card-ribbon card1">Новый текстовый продукт</div>
+
+                <div class="hub-card-inner">
+                  <div class="card-description">
+                    <h4>
+                      • Поддерживаются статьи, исследования, книги и авторские материалы до 100 страниц.<br>
+                      • Определите категорию, укажите цену и при необходимости отметьте NSFW(18+).<br>
+                      • Все тексты проходят модерацию перед размещением в магазине.<br>
+                      • Публикуйте только оригинальные материалы, соблюдая правила платформы.<br>
+                    </h4>
+                  </div>
+
+                  <div class="card-icon">
+                    <span class="sway sway--big">
+                      <img class="icon-notebook" src="{% static 'images/notebook-icon.png' %}" alt="Блокнот" loading="lazy">
+                    </span>
+                    <span class="sway sway--tool">
+                      <img class="icon-pen"      src="{% static 'images/pen-icon.png' %}"      alt="Ручка"    loading="lazy">
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </a>
+
+            <a href="{% url 'artwork_create' %}" class="hub-card card-art" data-tilt>
+              <div class="card-3d">
+                <div class="card-ribbon card2">Новый альбом изображений</div>
+
+                <div class="hub-card-inner">
+                  <div class="card-description">
+                    <h4>
+                      • Альбомы содержат до 10 страниц и 4000 копий.<br>
+                      • Поддерживаются иллюстрации, живопись, фотографии и цифровое искусство.<br>
+                      • Задайте название, описание и количество копий продукта перед публикацией.<br>
+                      • Каждое изображение проверяется модерацией на соответствие правилам.<br>
+                      • Не забудьте нанести цензуру на этапе цензурирования.<br>
+                    </h4>
+                  </div>
+
+                  <div class="card-icon">
+                    <span class="sway sway--big">
+                      <img class="canvas" src="{% static 'images/canvas-icon.png' %}" alt="Холст" loading="lazy">
+                    </span>
+                    <span class="sway sway--tool">
+                      <img class="brush"  src="{% static 'images/brush-icon.png' %}"  alt="Кисть" loading="lazy">
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <section class="forge-section">
+          <h3>Плавильня подарков</h3>
+
+          <div class="forge-layout">
+
+            <div class="forge-main-slot">
+
+              {% if last_forge_template %}
+                <div class="slot-preview slot-preview--filled">
+                  {% if last_forge_template.icon_url %}
+                    <img src="{{ last_forge_template.icon_url }}"
+                         alt="{{ last_forge_template.title }}"
+                         class="slot-preview__img">
+                  {% endif %}
+                  <div class="slot-preview__info">
+                    <div class="slot-preview__name">{{ last_forge_template.title }}</div>
+                    <div class="slot-preview__rarity">
+                      {{ last_forge_template.get_rarity_display }}
+                    </div>
+                  </div>
+                </div>
+              {% else %}
+                <div class="slot-preview slot-preview--empty">
+                  <span class="slot-empty-label">Пусто</span>
+                </div>
+              {% endif %}
+
+              <div class="slot-target-select">
+                <span class="slot-target-label">Целевая редкость</span>
+                <select
+                  name="target_rarity"
+                  id="id_target_rarity"
+                  class="slot-target-pill"
+                  form="forge-inventory-form"
+                >
+                  <option value="BRONZE">Бронзовый</option>
+                  <option value="SILVER">Серебряный</option>
+                  <option value="GOLD">Золотой</option>
+                  <option value="STAR">Звёздный</option>
+                  <option value="GALAXY">Галактический</option>
+                </select>
+
+                <p class="forge-hint" data-forge-required-rarity></p>
+              </div>
+            </div>
+
+            <form id="forge-inventory-form"
+                  method="post"
+                  action="{% url 'gift_forge_inventory' %}"
+                  class="forge-slots">
+              {% csrf_token %}
+              <input type="hidden" name="gift_forge_token" value="{{ gift_forge_token }}">
+
+              <div class="slots-grid">
+                {% for i in "12345" %}
+                  <div class="forge-slot" data-slot-index="{{ forloop.counter0 }}">
+                    <button type="button"
+                            class="forge-slot-inner"
+                            data-open-inventory>
+                      <div class="forge-slot-thumb" data-slot-thumb>
+                        <span class="forge-slot-plus">＋</span>
+                      </div>
+                      <div class="forge-slot-caption">
+                        <div class="forge-slot-label" data-slot-label>
+                          Выбрать подарок
+                        </div>
+                        <div class="forge-slot-sub" data-slot-sub></div>
+                      </div>
+                    </button>
+                    <button type="button"
+                            class="forge-slot-clear"
+                            aria-label="Убрать подарок из слота">
+                      ×
+                    </button>
+                    <input type="hidden" name="source_templates" value="">
+                  </div>
+                {% endfor %}
+              </div>
+
+              <button type="submit" class="btn btn-sm btn-outline-light forge-submit">
+                Переплавить 5 подарков
+              </button>
+            </form>
+          </div>
+
+          {% if gift_items %}
+            <div class="forge-inventory-modal" data-inventory-modal hidden>
+              <div class="forge-inventory-backdrop" data-close-modal></div>
+
+              <div class="forge-inventory-panel">
+                <header class="forge-inventory-header">
+                  <h4>Выберите подарок для плавки</h4>
+                  <button type="button"
+                          class="forge-inventory-close"
+                          data-close-modal>
+                    ×
+                  </button>
+                </header>
+
+                <p class="forge-inventory-hint" data-inventory-hint></p>
+
+                <div class="forge-inventory-grid">
+                  {% for item in gift_items %}
+                    <button
+                      type="button"
+                      class="forge-inventory-item"
+                      data-template-id="{{ item.template.id }}"
+                      data-rarity="{{ item.template.rarity|upper }}"
+                      data-title="{{ item.template.title }}"
+                      data-amount="{{ item.amount }}"
+                      {% if item.template.icon_url %}
+                        data-img="{{ item.template.icon_url }}"
+                      {% endif %}
+                    >
+                      <div class="forge-inventory-thumb">
+                        {% if item.template.icon_url %}
+                          <img src="{{ item.template.icon_url }}"
+                               alt="{{ item.template.title }}"
+                               loading="lazy">
+                        {% else %}
+                          <span class="forge-inventory-placeholder">🎁</span>
+                        {% endif %}
+                      </div>
+                      <div class="forge-inventory-meta">
+                        <div class="forge-inventory-title">
+                          {{ item.template.title }}
+                        </div>
+                        <div class="forge-inventory-rarity">
+                          {{ item.template.get_rarity_display }}
+                        </div>
+                        <div class="forge-inventory-amount">
+                          ×{{ item.amount }}
+                        </div>
+                      </div>
+                    </button>
+                  {% endfor %}
+                </div>
+
+                <p class="forge-inventory-empty"
+                   data-inventory-empty
+                   hidden>
+                  Нет подходящих подарков этой редкости.
+                </p>
+              </div>
+            </div>
+          {% endif %}
+
+          <hr class="forge-separator">
+
+          <div class="forge-elements">
+            <h4>Плавка элементов</h4>
+            <div class="forge-stat">
+              <span class="label">Элементы</span>
+              <span class="value">{{ elements_balance|default:0 }}</span>
+            </div>
+            <p>
+              5 элементов → 1 случайный обычный подарок.
+              При неудаче вы получите 1 элемент обратно. Шанс неудачи: 5%.
+            </p>
+
+            <form method="post" action="{% url 'gift_forge' %}">
+              {% csrf_token %}
+              <input type="hidden" name="gift_forge_token" value="{{ gift_forge_token }}">
+              <input type="hidden" name="source" value="elements">
+              <button type="submit" class="btn btn-sm btn-outline-light">
+                Переплавить 5 элементов
+              </button>
+            </form>
+          </div>
+        </section>
+
+  </div>
+</div>
+
+<script src="{% static 'js/create_product_hub.js' %}" defer></script>
+<script src="{% static 'js/dashboard_bg.js' %}"></script>
+
+
+{% endblock %}

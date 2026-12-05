@@ -1,0 +1,64 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Рассмотрение жалобы{% endblock %}
+{% block page_title %}Рассмотрение жалобы #{{ refund.id }}{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Legacy-обработка старой жалобы на возврат</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <h3 class="admin-card__title">Информация по жалобе</h3>
+
+      <div class="admin-kv-list">
+        <div><strong>Пользователь:</strong> {{ refund.user.username }}</div>
+        <div><strong>Тип заказа:</strong> {{ refund.get_order_type_display }}</div>
+        <div><strong>ID жалобы:</strong> {{ refund.id }}</div>
+      </div>
+
+      <div class="admin-note-block">
+        <strong>Причина жалобы:</strong>
+        <div>{{ refund.reason|linebreaks }}</div>
+      </div>
+    </section>
+
+    {% if order %}
+      <section class="admin-card">
+        <h3 class="admin-card__title">Связанный заказ</h3>
+        <div class="admin-kv-list">
+          <div><strong>ID заказа:</strong> {{ order.id }}</div>
+          {% if product %}
+            <div><strong>Объект:</strong> {{ product }}</div>
+          {% endif %}
+          {% if escrow %}
+            <div><strong>Escrow:</strong> #{{ escrow.id }} / {{ escrow.status }}</div>
+          {% else %}
+            <div><strong>Escrow:</strong> не найден</div>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Решение модератора</h3>
+
+      <form method="post" class="admin-form">
+        {% csrf_token %}
+
+        <div class="admin-field">
+          <label class="admin-label" for="moderator_comment">Комментарий модератора</label>
+          <textarea name="moderator_comment" id="moderator_comment" rows="5" class="admin-textarea">{{ refund.moderator_comment }}</textarea>
+        </div>
+
+        <div class="admin-actions">
+          <button name="action" value="approve" class="admin-btn admin-btn--primary" type="submit">
+            Одобрить жалобу и вернуть средства
+          </button>
+          <button name="action" value="reject" class="admin-btn admin-btn--danger" type="submit">
+            Отклонить жалобу и выпустить средства продавцу
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}

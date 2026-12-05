@@ -1,0 +1,135 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+{% block title %}Пополнение TON{% endblock %}
+{% block body_class %}wallets-page deposit-page deposit-ton-page{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell deposit-shell">
+  <div class="wallets-layout deposit-layout">
+    <header class="wallets-hero glass-panel deposit-hero">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Внешний платёж → внутренний баланс</p>
+          <h1 class="wallets-hero__title">Пополнение TON</h1>
+          <p class="wallets-hero__subtitle">
+            Создайте инструкцию, отправьте TON с точным комментарием и затем подтвердите зачисление.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'wallets' %}" class="wallets-btn wallets-btn--gold">К кошелькам</a>
+          <a href="{% url 'ledger_history' %}" class="wallets-btn wallets-btn--dark">История</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full deposit-main">
+      <section class="deposit-grid">
+        <section class="wallet-grid-section">
+          <div class="section-head">
+            <h2 class="section-title">Пополнение TON</h2>
+            <p class="section-subtitle">
+              Создайте инструкцию, переведите точную сумму с точным комментарием и затем подтвердите транзакцию.
+            </p>
+          </div>
+
+          <div class="wallets-side-card glass-panel deposit-card" id="ton-deposit-card">
+            {% if not deposits_enabled %}
+              <div class="deposit-alert">
+                <strong>Пополнения отключены.</strong> TON-депозиты временно недоступны.
+              </div>
+            {% endif %}
+
+            <fieldset {% if not deposits_enabled %}disabled{% endif %} class="deposit-fieldset">
+              <div class="deposit-step">
+                <div class="label deposit-step__label">Шаг 1. Укажите сумму</div>
+
+                <div class="deposit-form-col">
+                  <div class="label">Сумма TON</div>
+                  <input id="ton-deposit-amount"
+                         class="form-control"
+                         inputmode="decimal"
+                         placeholder="Например: 1.25">
+                  <small class="subnote">
+                    Средства поступят во внутренний TON-кошелёк аккаунта после подтверждения транзакции.
+                  </small>
+                </div>
+              </div>
+
+              <div id="ton-deposit-details" class="kv-panel deposit-kv-panel" hidden>
+                <div class="kv-grid">
+                  <div class="label">Адрес пополнения</div>
+                  <div class="deposit-code-row">
+                    <code id="ton-deposit-payto">—</code>
+                    <button class="btn copy" type="button" data-copy="#ton-deposit-payto">Скопировать</button>
+                  </div>
+
+                  <div class="label">Сумма</div>
+                  <code id="ton-deposit-amount-display">—</code>
+
+                  <div class="label">Комментарий</div>
+                  <div class="deposit-code-row">
+                    <code id="ton-deposit-comment">—</code>
+                    <button class="btn copy" type="button" data-copy="#ton-deposit-comment">Скопировать</button>
+                  </div>
+
+                  <div class="label">Действует до</div>
+                  <div id="ton-deposit-expires" class="subnote">—</div>
+                </div>
+              </div>
+
+              <div class="form-actions deposit-actions">
+                <button id="btn-ton-deposit-start" type="button" class="btn primary">Создать пополнение</button>
+                <a id="btn-ton-deposit-open" href="#" class="btn ghost deposit-wallet-link" hidden>Открыть кошелёк</a>
+                <button id="btn-ton-deposit-verify" type="button" class="btn" disabled>Проверить зачисление</button>
+              </div>
+
+              <div id="ton-deposit-last-check" class="subnote deposit-status-line"></div>
+              <div id="ton-deposit-status" class="subnote deposit-status-line"></div>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="deposit-info-grid">
+          <div class="wallets-side-card glass-panel deposit-side-card">
+            <div class="wallets-side-card__head">
+              <h3 class="wallets-side-card__title">Важно</h3>
+            </div>
+            <div class="subnote deposit-note">
+              Используйте точную сумму и точный комментарий. Без совпадения комментария автоматическая проверка не найдёт платёж.
+            </div>
+          </div>
+
+          <div class="wallets-side-card glass-panel deposit-side-card">
+            <div class="wallets-side-card__head">
+              <h3 class="wallets-side-card__title">Как проходит зачисление</h3>
+            </div>
+            <ul class="deposit-info-list">
+              <li>Вы создаёте одноразовую инструкцию.</li>
+              <li>Отправляете TON на указанный адрес.</li>
+              <li>После проверки депозит зачисляется на внутренний баланс.</li>
+            </ul>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script nonce="{{ request.csp_nonce }}">
+  window.TON_DEPOSIT_START_URL = "{% url 'start_ton_deposit' %}";
+  window.TON_DEPOSIT_VERIFY_URL = "{% url 'verify_ton_deposit' %}";
+</script>
+<script src="{% static 'js/csrf.js' %}" defer></script>
+<script src="{% static 'js/wallets_common.js' %}" defer></script>
+<script src="{% static 'js/wallets_deposit_ton.js' %}" defer></script>
+<script src="{% static 'js/wallets_style.js' %}" defer></script>
+{% endblock %}

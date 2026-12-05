@@ -1,0 +1,183 @@
+
+{% extends "base_sidebar.html" %}
+{% load static %}
+
+{% block title %}Панель автора · {{ product.title }}{% endblock %}
+{% block body_class %}vp-body op-body{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/view_text_product.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/owner_panel.css' %}" />
+{% endblock %}
+
+{% block content %}
+
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+  <div class="op-wrap">
+
+    <header class="op-head">
+      <div class="vp-breadcrumbs">
+        <a href="/dashboard/" class="crumb">Ospyral</a>
+        <span class="sep">•</span>
+        <a href="/text-products/catalog/" class="crumb">Text Products Catalog</a>
+        <span class="sep">•</span>
+        <span class="crumb current" aria-current="page">{{ product.title }}</span>
+      </div>
+
+      <h1 class="op-title">{{ product.title }}</h1>
+
+      <div class="op-meta">
+        <div class="op-badges">
+
+          <div class="vp-meta">
+            <span class="vp-author">
+              Автор:
+              <a href="{% url 'user_profile' product.owner.username %}" class="author-link">{{ product.owner.username }}</a>
+            </span>
+          </div>
+
+          <span class="badge">Статус: {{ product.get_status_display }}</span>
+          {% if product.is_active %}<span class="badge success">В продаже</span>{% else %}<span class="badge warning">Снято с продажи</span>{% endif %}
+          {% if product.is_deleted %}<span class="badge danger">Удалён из магазина</span>{% endif %}
+          {% if product.nsfw %}<span class="badge nsfw">NSFW</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="op-metrics">
+        <div class="metric"><div class="k">Продаж</div><div class="v">{{ sales_count|default:0 }}</div></div>
+        <div class="metric"><div class="k">Средняя оценка</div><div class="v">{{ avg_rating|default:"—" }}</div></div>
+        <div class="metric"><div class="k">Цена</div><div class="v">{{ product.price|floatformat:2 }} {{ product.get_currency_display }}</div></div>
+      </div>
+
+      <div class="op-actions">
+        {% if can_edit %}<a class="btn ghost" href="{{ urls.edit }}">Редактировать</a>{% endif %}
+        {% if can_submit %}<a class="btn primary" href="{{ urls.submit }}">Отправить на модерацию</a>{% endif %}
+        {% if can_stop %}<form method="post" action="{{ urls.stop_sale }}">{% csrf_token %}<button class="btn">Снять с продажи</button></form>{% endif %}
+        {% if can_resume %}<form method="post" action="{{ urls.resume_sale }}">{% csrf_token %}<button class="btn">Вернуть в продажу</button></form>{% endif %}
+        {% if can_delete %}<form method="post" action="{{ urls.delete }}" onsubmit="return confirm('Удалить из магазина? Покупатели сохранят доступ.');">{% csrf_token %}<button class="btn danger">Удалить из магазина</button></form>{% endif %}
+      </div>
+    </header>
+
+    {% if rejection_reason %}
+      <div class="op-note danger">
+        <b>Причина отклонения:</b>
+        <p class="help" style="margin:6px 0 0">{{ rejection_reason }}</p>
+        <a class="btn ghost" style="margin-top:10px" href="{{ urls.ack_reject }}">Подтвердить</a>
+      </div>
+    {% endif %}
+
+    {% if blocked_until %}
+      <div class="op-note warning">
+        <b>Блокировка продаж до:</b> {{ blocked_until }} {% if block_reason %} ({{ block_reason }}){% endif %}
+      </div>
+    {% endif %}
+
+    <div class="op-layout">
+
+      <section class="op-card">
+        <div class="hd">
+          <div class="t">Контент</div>
+        </div>
+        <div class="bd">
+          {% if content %}
+            <textarea id="tp-hidden-content" hidden>{{ content }}</textarea>
+            <input type="hidden" id="tp-hidden-pages-meta" value='{{ pages_meta_json|default:"[]"|escapejs }}'>
+
+            <div class="text-content">
+              <div class="tp-modal-lite op-reader-lite" aria-label="Просмотр текста автора">
+                <div class="tp-modal__topbar">
+                  <div class="tp-modal__left">
+                    <div class="tp-modal__title">Просмотр текста</div>
+                    <div class="tp-stats">
+                      <span id="tpReadStatPageModal">Стр. 1 / 1</span>
+                      <span class="dot">•</span>
+                      <span id="tpReadStatCharsModal">0</span>
+                      <span class="dot">•</span>
+                      <span id="tpReadStatTotalModal">Всего: 0</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tp-modal__body">
+                  <aside class="tp-modal__sidebar" id="tpReadSidebarModal">
+                    <div class="tp-sidebar__header">
+                      <div class="tp-sidebar__title">Страницы</div>
+                    </div>
+                    <div class="tp-sidebar__list" id="tpReadPageListModal"></div>
+                  </aside>
+
+                  <section class="tp-modal__content">
+                    <textarea id="tpReadEditorModal" class="tp-editor tp-editor--readonly" readonly></textarea>
+
+                    <div class="tp-modal__bottombar">
+                      <div class="tp-nav">
+                        <button type="button" class="btn btn-small" id="tpReadPrevModal">←</button>
+                        <button type="button" class="btn btn-small" id="tpReadNextModal">→</button>
+                      </div>
+
+                      <div class="tp-actions">
+                        <span id="tpReadMetaModal" class="tp-read-meta">Стр. 1 / 1</span>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <p class="help" style="margin:0;">Контент пуст или недоступен.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <aside class="op-aside">
+        <section class="op-card">
+          <div class="hd"><div class="t">Параметры</div></div>
+          <div class="bd op-side-kv">
+            <div class="kv"><div class="k">Категория</div><div class="v">{{ product.get_category_display }}</div></div>
+            <div class="kv"><div class="k">Валюта</div><div class="v">{{ product.get_currency_display }}</div></div>
+            <div class="kv"><div class="k">NSFW</div><div class="v">{% if product.nsfw %}Да{% else %}Нет{% endif %}</div></div>
+            <div class="kv"><div class="k">Создан</div><div class="v">{{ product.created_at|date:"d.m.Y H:i" }}</div></div>
+          </div>
+        </section>
+
+        {% if copyright_record %}
+        <section class="op-card">
+          <div class="hd">
+            <div class="t">Авторские права</div>
+          </div>
+          <div class="bd">
+            <p class="help">
+              Для этого продукта автоматически создан внутренний документ фиксации авторских прав на платформе Ospyral.
+            </p>
+            <p class="help">
+              Дата фиксации: <strong>{{ copyright_record.created_at|date:"d.m.Y H:i" }}</strong>
+            </p>
+            <div class="op-toolbar" style="margin-top: 8px;">
+              <a href="{% url 'copyright_certificate_view' 'text' product.id %}?next={{ request.path }}"
+                class="btn btn-secondary">
+                Документ авторских прав
+              </a>
+              <a class="btn outline" href="{% url 'download_copyright_certificate' 'text' product.id %}">
+                Скачать .txt
+              </a>
+            </div>
+          </div>
+        </section>
+        {% endif %}
+
+      </aside>
+    </div>
+
+  </div>
+
+
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/view_text_product.js' %}" defer></script>
+  <script src="{% static 'js/product_view_bg.js' %}" defer></script>
+{% endblock %}

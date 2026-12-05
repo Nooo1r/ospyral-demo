@@ -1,0 +1,222 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NOIR. = Full-Stack разработчик</title>
+  <meta name="description" content="Full-stack разработчик. Соло-разработка Ospyral: платёжная система, эскроу, безопасность.">
+  <link rel="icon" type="image/png" href="{% static 'images/favinspyral.png' %}">
+  <link rel="stylesheet" href="{% static 'css/resume.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="resume-page">
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#hero">
+        <span class="glitch-text" data-text="NOIR">NOIR</span><span class="brand-dot">.</span>
+      </a>
+      <nav class="site-nav">
+        <a href="#about">Обо мне</a>
+        <a href="#case">Кейс</a>
+        <a href="#skills">Навыки</a>
+        <a href="#contact">Контакты</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="bg-wrap" aria-hidden="true">
+    <canvas id="stars"></canvas>
+    <canvas id="links"></canvas>
+    <div class="nebula"></div>
+    <div class="grain"></div>
+    <div class="scanlines"></div>
+    <div class="scan-sweep"></div>
+  </div>
+
+  <main class="resume-shell">
+
+    <section class="hero" id="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">FULL-STACK РАЗРАБОТЧИК</p>
+        <h1 class="hero-title">Самостоятельно разработал full-stack маркетплейс со сложной платёжной системой и защитой аккаунтов.</h1>
+        <p class="hero-subtitle">
+          Спроектировал и построил
+          Ospyral = маркетплейс с криптоплатежами, escrow, системой безопасности и
+          Telegram-ботами.
+        </p>
+        <p class="terminal-line">соло-разработка · с 2022 · Full-stack</p>
+        <div class="hero-actions">
+          <a class="btn primary magnet" href="https://t.me/ospades" target="_blank" rel="noopener">
+            Написать в Telegram
+          </a>
+          <a class="btn secondary" href="https://github.com/Nooo1r" target="_blank" rel="noopener">
+            GitHub
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-photo">
+        <div class="photo-mask">
+          <img src="{% static 'images/pt-photo.jpg' %}" alt="Альтаир" width="780" height="928">
+        </div>
+      </div>
+    </section>
+
+    <section class="about" id="about">
+      <div class="about-card tilt-card">
+        <span class="about-label">ОБО МНЕ</span>
+
+        <p>
+          Меня зовут Альтаир. Основной стек = Python/Django и JavaScript.
+          Практический опыт получил на реальном сложном продукте =
+          самостоятельно прошёл путь от архитектуры и backend-логики до
+          релиза целой платформы. Быстро разбираюсь в новом стеке, умею
+          декомпозировать незнакомые задачи и доводить их до рабочего
+          результата.
+        </p>
+      </div>
+    </section>
+
+    <section class="case" id="case">
+      <div class="case-head">
+        <h2>Кейс: Ospyral</h2>
+        <p>
+          Маркетплейс для продажи творческих и научных работ: рисунки, NFT,
+          книги, исследования, бизнес-планы, обучающие материалы. Построил
+          полностью самостоятельно, от базы данных до интерфейса.
+        </p>
+      </div>
+
+      <pre class="code-bg" aria-hidden="true">def hold(*, buyer_wallet, amount_minor, ref):
+    with transaction.atomic():
+        wallet = CryptoWallet.objects.select_for_update().get(
+            pk=buyer_wallet.pk
+        )
+        book_osp(
+            wallet=wallet,
+            kind=Kind.ESCROW_HOLD,
+            reference=ref,
+            delta_micros=-amount_minor,
+        )
+
+
+def release_hold_credit(*, seller_wallet, platform_wallet,
+                         net_minor, fee_minor, base_ref):
+    if net_minor:
+        book_osp(
+            wallet=seller_wallet,
+            kind=Kind.ESCROW_RELEASE,
+            reference=f"{base_ref}:release",
+            delta_micros=net_minor,
+        )</pre>
+
+      <div class="case-highlights">
+        <article class="case-card tilt-card">
+          <span class="file-tag">accounting.py</span>
+          <h3>Платежи и блокчейн</h3>
+          <p>
+            Эскроу с диспутами и авто-релизом по таймеру, идемпотентные
+            операции и атомарные списания с блокировкой строк = защита от
+            двойного списания при повторных запросах. Изначально работало
+            поверх собственного смарт-контракта на Solidity (EVM), сейчас =
+            на TON с интеграцией TonConnect и поддержкой USDT.
+          </p>
+        </article>
+        <article class="case-card tilt-card">
+          <span class="file-tag">middleware.py</span>
+          <h3>Безопасность аккаунтов</h3>
+          <p>
+            TOTP 2FA, включая отдельное подтверждение на вывод средств.
+            Recovery-фраза не хранится в открытом виде = шифруется
+            (Fernet + PBKDF2). Учёт активных сессий с возможностью отозвать
+            любую удалённо. Бан по fingerprint = IP, User-Agent, device =
+            а не только по аккаунту.
+          </p>
+        </article>
+        <article class="case-card tilt-card">
+          <span class="file-tag">forms.py</span>
+          <h3>Инфраструктура</h3>
+          <p>
+            Самописный rate-limiting без сторонних библиотек, с лимитами под
+            каждый эндпоинт отдельно. Санитизация загружаемых изображений
+            (проверка MIME, размера, разрешения, ре-энкодинг) и
+            пользовательского HTML = защита от вредоносных файлов и XSS.
+          </p>
+        </article>
+      </div>
+
+      <ul class="case-extra">
+        <li>Сертификаты подлинности для загружаемых работ</li>
+        <li>Достижения, VIP-подписки, подарки между пользователями</li>
+        <li>Админ-панель модерации контента и финансового учёта</li>
+        <li>Telegram-боты для профиля и защиты аккаунта</li>
+        <li>Фоновые задачи на Celery = авто-разбан, истечение VIP</li>
+        <li>Курс TON/USDT с кэшем и fallback при недоступности API</li>
+      </ul>
+
+      <p class="case-timeline">Октябрь 2024 — март 2026</p>
+    </section>
+
+    <section class="capabilities" id="capabilities">
+      <div class="case-head">
+        <h2>Что могу делать</h2>
+        <p>
+          Backend и full-stack разработка = от проектирования данных и бизнес-логики
+          до интеграций, фоновых задач, административных интерфейсов и deployment.
+        </p>
+      </div>
+      <ul class="case-extra">
+        <li>Django backend и REST/API-интеграции</li>
+        <li>Платёжные системы и транзакционная логика</li>
+        <li>Telegram-боты и автоматизация</li>
+        <li>Админ-панели и внутренние инструменты</li>
+        <li>Безопасность аккаунтов и rate-limiting</li>
+        <li>Deployment и обслуживание Linux-сервисов</li>
+      </ul>
+    </section>
+
+    <section class="skills" id="skills">
+      <div class="skills-list">
+        <span class="chip">Python</span>
+        <span class="chip">Django</span>
+        <span class="chip">Celery</span>
+        <span class="chip">PostgreSQL</span>
+        <span class="chip">Redis</span>
+        <span class="chip">Docker</span>
+        <span class="chip">Nginx</span>
+        <span class="chip">Gunicorn</span>
+        <span class="chip">Linux</span>
+        <span class="chip">Git</span>
+        <span class="chip">JavaScript</span>
+        <span class="chip">HTML / CSS</span>
+        <span class="chip">Solidity</span>
+        <span class="chip">TON / крипто-платежи</span>
+        <span class="chip">Telegram Bot API</span>
+        <span class="chip">Безопасность и шифрование</span>
+        <span class="chip">Rate-limiting</span>
+        <span class="chip">Проектирование БД</span>
+        <span class="chip">Админ-панели</span>
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <p>Открыт к обсуждению ваших вопросов и идей. Готов к выполнению задач.</p>
+      <div class="hero-actions contact-actions">
+        <a class="btn primary magnet" href="https://t.me/ospades" target="_blank" rel="noopener">
+          Написать в Telegram
+        </a>
+        <a class="btn secondary" href="https://github.com/Nooo1r" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>NOIR. = full-stack разработчик</p>
+  </footer>
+
+  <script src="{% static 'js/resume-bg.js' %}" defer></script>
+</body>
+</html>

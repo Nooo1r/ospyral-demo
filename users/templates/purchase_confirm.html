@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/purchase_confirm.css' %}">
+{% endblock %}
+
+{% block content %}
+
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+
+<div class="confirm-wrap"
+     id="purchaseConfirm"
+     data-kind="{{ kind }}"
+     data-product-id="{{ object.id }}"
+     data-currency="{{ currency }}">
+
+  <h1 class="confirm-title">Подтверждение покупки</h1>
+
+  <div class="confirm-card">
+    <div class="confirm-row">
+      <div class="confirm-label">Тип:</div>
+      <div class="confirm-value">
+        {% if kind == 'text' %}Текстовый продукт{% else %}Артворк{% endif %}
+      </div>
+    </div>
+    <div class="confirm-row">
+      <div class="confirm-label">Название:</div>
+      <div class="confirm-value">{{ object.title }}</div>
+    </div>
+    <div class="confirm-row">
+      <div class="confirm-label">Автор:</div>
+      <div class="confirm-value">@{{ object.owner.username }}</div>
+    </div>
+    <div class="confirm-row">
+      <div class="confirm-label">Цена:</div>
+      <div class="confirm-value">{{ price }} {{ currency }}</div>
+    </div>
+    {% if kind == 'art' %}
+      <div class="confirm-row">
+        <div class="confirm-label">Доступно копий:</div>
+        <div class="confirm-value">{{ object.available_copies }}</div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if purchase_done and order %}
+    <div class="confirm-card" style="margin-top:12px;">
+      <div style="font-weight:700; margin-bottom:8px;">Заказ оформлен</div>
+
+      <div class="confirm-row">
+        <div class="confirm-label">Номер заказа:</div>
+        <div class="confirm-value"><b>{{ order.public_order_no }}</b></div>
+      </div>
+
+      <div class="confirm-row">
+        <div class="confirm-label">Payment ref:</div>
+        <div class="confirm-value"><code>{{ order.payment_ref }}</code></div>
+      </div>
+
+      {% if escrow %}
+        <div class="confirm-row">
+          <div class="confirm-label">Эскроу:</div>
+          <div class="confirm-value">{{ escrow.status }}</div>
+        </div>
+        <div class="confirm-row">
+          <div class="confirm-label">Авто-освобождение:</div>
+          <div class="confirm-value">{{ escrow.auto_release_at }}</div>
+        </div>
+      {% endif %}
+
+      {% if order.external_order_id %}
+        <div class="confirm-row">
+          <div class="confirm-label">On-chain order:</div>
+          <div class="confirm-value"><code>{{ order.external_order_id }}</code></div>
+        </div>
+      {% endif %}
+      {% if order.deposit_tx %}
+        <div class="confirm-row">
+          <div class="confirm-label">Deposit tx:</div>
+          <div class="confirm-value"><code>{{ order.deposit_tx }}</code></div>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+    <div id="rChainWrap" style="display:none;">
+      <div class="confirm-row">
+        <div class="confirm-label">On-chain order:</div>
+        <div class="confirm-value"><code id="rExternalOrder">—</code></div>
+      </div>
+      <div class="confirm-row" id="rDepositTxRow" style="display:none;">
+        <div class="confirm-label">Deposit tx:</div>
+        <div class="confirm-value"><code id="rDepositTx">—</code></div>
+      </div>
+      <div class="confirm-row" id="rReleaseTxRow" style="display:none;">
+        <div class="confirm-label">Release tx:</div>
+        <div class="confirm-value"><code id="rReleaseTx">—</code></div>
+      </div>
+      <div class="confirm-row" id="rRefundTxRow" style="display:none;">
+        <div class="confirm-label">Refund tx:</div>
+        <div class="confirm-value"><code id="rRefundTx">—</code></div>
+      </div>
+    </div>
+
+    <div class="confirm-actions" style="margin-top:12px;">
+      <a id="rGoWallet" class="btn btn-outline" href="{% url 'wallets' %}">Перейти в кошелёк</a>
+      <a id="rGoOrder" class="btn btn-primary" href="#" style="display:none;">Открыть заказ</a>
+    </div>
+
+  <div class="confirm-note" style="margin:12px 0 16px; padding:10px 12px; border:1px solid rgba(255,255,255,.12); border-radius:10px;">
+    <div style="font-weight:600; margin-bottom:4px;">После подтверждения</div>
+    <div class="subnote" style="margin:0;">
+      После успешной покупки будет присвоен номер заказа, который появится в кошельках и истории операций.
+    </div>
+  </div>
+
+  <form method="post" class="confirm-form" id="purchaseForm">
+    {% csrf_token %}
+    <input type="hidden" name="pay_currency" id="payCurrency" value="{{ currency }}">
+    <input type="hidden" name="quote_comment" id="quoteComment" value="">
+
+    <label class="confirm-agree">
+      {{ form.agree }}
+      <span>Я согласен с
+        <a href="{% url 'rules_overview' %}#terms" class="header-link">Правила</a>
+        и <a href="{% url 'rules_overview' %}#security" class="header-link">Безопасность</a>
+        сайта.
+      </span>
+    </label>
+
+    {% if currency == 'USDT' %}
+      <div class="pay-methods">
+        <div class="pay-title">Способ оплаты</div>
+
+        <div class="pay-toggle">
+          <button type="button" id="payUSDT" class="btn btn-outline pay-btn active">USDT</button>
+          <button type="button" id="payTON"  class="btn btn-outline pay-btn">TON</button>
+        </div>
+
+        <div id="tonQuoteWrap" class="ton-quote" style="display:none;">
+          <button type="button"
+                  id="btn-ton-quote"
+                  class="btn btn-outline"
+                  data-kind="{{ kind }}"
+                  data-product-id="{{ object.id }}">
+            Рассчитать в TON (фикс на 10 минут)
+          </button>
+
+          <div id="ton-quote-box" class="ton-quote-box" style="display:none;">
+            <div class="ton-row">
+              <span>К оплате:</span> <b><span id="ton-amount"></span> TON</b>
+            </div>
+            <div class="ton-row">
+              <span>Действует до:</span> <span id="ton-exp"></span>
+            </div>
+          </div>
+
+          <div id="pay-msg" class="pay-msg"></div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="confirm-actions">
+      {% if kind == 'text' %}
+        <a class="btn btn-outline" href="{% url 'public_view_text_product' object.id %}">Отмена</a>
+      {% else %}
+        <a class="btn btn-outline" href="{% url 'view_artwork_public' object.id %}">Отмена</a>
+      {% endif %}
+
+      <button id="confirmSubmit" class="btn btn-primary" type="submit" disabled data-busy="0">
+        Подтвердить
+      </button>
+    </div>
+  </form>
+</div>
+
+<script src="{% static 'js/purchase_confirm.js' %}" defer></script>
+<script defer src="{% static 'js/all_store_bg.js' %}"></script>
+
+{% endblock %}

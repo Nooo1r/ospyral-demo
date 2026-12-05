@@ -1,0 +1,24 @@
+.bg--achievement-biryuza {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(110, 255, 240, 0.24), transparent 34%),
+    radial-gradient(circle at 80% 30%, rgba(70, 220, 210, 0.18), transparent 36%),
+    radial-gradient(circle at 50% 80%, rgba(30, 170, 180, 0.18), transparent 42%),
+    linear-gradient(180deg, #0d1f28 0%, #0b2830 45%, #123844 100%);
+}
+
+.profile-wrapper.theme--biryuza{
+  --panel-bg: #102c33;
+  --panel-border: #1f4a55;
+  --panel-text: #efffff;
+  --accent: #67d9d0;
+
+  --card-bg: #122f36;
+  --card-border: #215862;
+
+  --chip-bg: #15363e;
+  --chip-text: #e2fffc;
+  --chip-border: rgba(103, 217, 208, 0.26);
+
+  --btn-fg: #081314;
+  --shadow: 0 10px 28px rgba(8, 34, 36, 0.42);
+}

@@ -1,0 +1,103 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Споры{% endblock %}
+{% block page_title %}Споры и возвраты{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Escrow-заказы в статусе DISPUTED</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;">
+        <h3 class="admin-card__title">Список споров</h3>
+        <div class="admin-topbar__subtitle">Escrow-заказы в статусе DISPUTED</div>
+      </div>
+
+      {% if page.object_list %}
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Заказ</th>
+                <th>Покупатель</th>
+                <th>Продавец</th>
+                <th>Валюта / сумма</th>
+                <th>Причина</th>
+                <th>Создан</th>
+                <th>Refund approved</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in page.object_list %}
+                <tr>
+                  <td>#{{ e.id }}</td>
+                  <td>{{ e.order_ct.model }}: {{ e.order_id }}</td>
+
+                  <td>
+                    <a href="{% url 'users_admin:user_detail' e.buyer_id %}">
+                      {{ e.buyer }}
+                    </a>
+                  </td>
+
+                  <td>
+                    <a href="{% url 'users_admin:user_detail' e.seller_id %}">
+                      {{ e.seller }}
+                    </a>
+                  </td>
+
+                  <td>{{ e.amount_pretty }}</td>
+
+                  <td class="admin-cell-break">{{ e.dispute_reason|default:"—" }}</td>
+                  <td>{{ e.dispute_created_at|date:"d.m.Y H:i" }}</td>
+
+                  <td>
+                    {% if e.moderator_approved_refund %}
+                      <span class="admin-badge admin-badge--success">Да</span>
+                    {% else %}
+                      <span class="admin-badge admin-badge--muted">Нет</span>
+                    {% endif %}
+                  </td>
+
+                  <td>
+                    <div class="admin-table-actions" style="display:grid; gap:8px;">
+                      <form method="post" action="{% url 'users_admin:dispute_release' e.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="admin-btn admin-btn--ghost">
+                          Выпустить продавцу
+                        </button>
+                      </form>
+
+                      <form method="post" action="{% url 'users_admin:dispute_refund' e.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="admin-btn admin-btn--danger">
+                          Вернуть покупателю
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="admin-pagination">
+          {% if page.has_previous %}
+            <a class="admin-btn admin-btn--ghost" href="?page={{ page.previous_page_number }}">← Назад</a>
+          {% endif %}
+
+          <span class="admin-pagination__meta">Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+
+          {% if page.has_next %}
+            <a class="admin-btn admin-btn--ghost" href="?page={{ page.next_page_number }}">Вперёд →</a>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Споров нет.</div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

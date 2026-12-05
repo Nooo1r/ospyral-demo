@@ -1,0 +1,144 @@
+{% load static %}
+<aside class="sidebar" id="sidebar">
+  <nav class="menu-items">
+    <h3>Меню</h3>
+    {% with current=request.resolver_match.url_name %}
+      <a href="{% url 'dashboard' %}" class="sidebar-link {% if current == 'dashboard' %}active{% endif %}">Главная</a>
+      <a href="{% url 'catalog_text_products' %}" class="sidebar-link {% if current == 'catalog_text_products' %}active{% endif %}">Библиотека</a>
+      <a href="{% url 'artwork_store' %}" class="sidebar-link {% if current == 'artwork_store' %}active{% endif %}">Галерея</a>
+      <a href="{% url 'lesson_academy' %}" class="sidebar-link {% if current == 'lesson_list' %}active{% endif %}">Академия</a>
+      <a href="{% url 'edit_profile' %}" class="sidebar-link {% if current == 'edit_profile' %}active{% endif %}">Профиль</a>
+      <a href="{% url 'portfolio' %}" class="sidebar-link {% if current == 'portfolio' %}active{% endif %}">Портфель</a>
+      <a href="{% url 'create_product_hub' %}" class="sidebar-link create {% if current == 'create_product_hub' %}active{% endif %}">Мастерская</a>
+
+      <div class="sidebar-quick-actions">
+        <a
+          href="{% url 'user_settings' %}"
+          class="sidebar-quick-btn {% if current == 'user_settings' %}is-active{% endif %}"
+          title="Настройки"
+          aria-label="Настройки"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.14 7.14 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.82 14.52a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/>
+          </svg>
+        </a>
+
+        <a
+          href="{% url 'notifications_list' %}"
+          class="sidebar-quick-btn {% if current == 'notifications_list' %}is-active{% endif %}"
+          title="Уведомления"
+          aria-label="Уведомления"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 22a2.46 2.46 0 0 0 2.45-2h-4.9A2.46 2.46 0 0 0 12 22Zm6-6V11a6 6 0 1 0-12 0v5L4.29 17.71A1 1 0 0 0 5 19h14a1 1 0 0 0 .71-1.71L18 16Z"/>
+          </svg>
+
+          {% if unread_notifications_count and unread_notifications_count > 0 %}
+            <span
+              class="sidebar-quick-btn__dot"
+              aria-label="Есть непрочитанные уведомления"
+              title="Есть непрочитанные уведомления"
+            ></span>
+          {% endif %}
+        </a>
+
+        <a
+          href="{% url 'rules_overview' %}"
+          class="sidebar-quick-btn {% if current == 'rules_overview' %}is-active{% endif %}"
+          title="Правила"
+          aria-label="Правила"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M6 3.5A2.5 2.5 0 0 0 3.5 6v12A2.5 2.5 0 0 0 6 20.5h12a.5.5 0 0 0 .5-.5V6A2.5 2.5 0 0 0 16 3.5H6Zm1.75 4a.75.75 0 0 1 .75-.75h6.5a.75.75 0 0 1 0 1.5H8.5a.75.75 0 0 1-.75-.75Zm0 4a.75.75 0 0 1 .75-.75h6.5a.75.75 0 0 1 0 1.5H8.5a.75.75 0 0 1-.75-.75Zm0 4a.75.75 0 0 1 .75-.75h4.5a.75.75 0 0 1 0 1.5H8.5a.75.75 0 0 1-.75-.75Z"/>
+          </svg>
+        </a>
+      </div>
+
+
+      <a class="sidebar-wallet" href="{% url 'wallets' %}" title="Открыть кошельки">
+        <div class="sw-top">
+          <div class="sw-title">Баланс:</div>
+          <svg class="sw-chev" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="sw-rows">
+          <div class="sw-row"><span>OSP</span><strong id="sb-bal-osp">{{ sidebar_osp_balance|default_if_none:0|floatformat:2 }}</strong></div>
+          <div class="sw-row"><span>TON</span><strong id="sb-bal-ton">{{ sidebar_ton_balance|default_if_none:"—"|floatformat:4 }}</strong></div>
+          <div class="sw-row"><span>USDT</span><strong id="sb-bal-usdt">{{ sidebar_usdt_balance|default_if_none:"—"|floatformat:2 }}</strong></div>
+        </div>
+      </a>
+
+      <button
+        type="button"
+        class="sidebar-link logout-btn as-button"
+        title="Выйти"
+        data-open-logout-modal
+      >
+        <svg class="logout-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 3a1 1 0 0 1 1 1v3a1 1 0 1 1-2 0V5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2v-2a1 1 0 1 1 2 0v3a1 1 0 0 1-1 1H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h3z"/>
+          <path d="M21.7 12.7a1 1 0 0 0 0-1.4l-3-3a1 1 0 1 0-1.4 1.4L18.6 11H11a1 1 0 1 0 0 2h7.6l-1.3 1.3a1 1 0 0 0 1.4 1.4l3-3z"/>
+        </svg>
+        <span>Выйти</span>
+      </button>
+
+    {% endwith %}
+  </nav>
+
+</aside>
+
+<form id="logout-form" method="post" action="{% url 'logout_view' %}" hidden>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="">
+</form>
+
+<div
+  class="logout-modal"
+  id="logoutModal"
+  aria-hidden="true"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="logoutModalTitle"
+>
+  <div class="logout-modal__backdrop" data-close-logout-modal></div>
+
+  <div class="logout-modal__dialog">
+    <button
+      type="button"
+      class="logout-modal__close"
+      aria-label="Закрыть окно"
+      data-close-logout-modal
+    >
+      ×
+    </button>
+
+    <div class="logout-modal__icon-wrap">
+      <svg class="logout-modal__icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 3a1 1 0 0 1 1 1v3a1 1 0 1 1-2 0V5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2v-2a1 1 0 1 1 2 0v3a1 1 0 0 1-1 1H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h3z" fill="currentColor"/>
+        <path d="M21.7 12.7a1 1 0 0 0 0-1.4l-3-3a1 1 0 1 0-1.4 1.4L18.6 11H11a1 1 0 1 0 0 2h7.6l-1.3 1.3a1 1 0 0 0 1.4 1.4l3-3z" fill="currentColor"/>
+      </svg>
+    </div>
+
+    <h3 class="logout-modal__title" id="logoutModalTitle">Подтвердить выход</h3>
+    <p class="logout-modal__text">
+      Вы действительно хотите выйти из аккаунта?
+    </p>
+
+    <div class="logout-modal__actions">
+      <button type="button" class="btn btn-outline" data-close-logout-modal>
+        Отмена
+      </button>
+      <button type="button" class="btn btn-danger" id="logoutConfirmBtn">
+        Выйти
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+<button class="menu-toggle" id="menu-toggle" aria-controls="sidebar" aria-expanded="false">
+  <img src="{% static 'images/spyral.svg' %}" class="menu-logo rotating-icon" alt="" draggable="false">
+</button>

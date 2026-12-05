@@ -1,0 +1,77 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Цензура «{{ art.title }}»</title>
+  <link rel="stylesheet" href="{% static 'css/add_artwork.css' %}">
+  <!-- Если нужно, можно подключить отдельный CSS для модалки -->
+</head>
+<body>
+  <!-- HEADER и SIDEBAR, как в других шаблонах -->
+  <header class="header">
+    <!-- …ваш код шапки… -->
+  </header>
+
+  <div class="dashboard">
+    <aside class="sidebar">
+      <!-- …навигация… -->
+    </aside>
+    <main class="content">
+      <h1>Цензура артворка «{{ art.title }}»</h1>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.censored_areas }}  {# Скрытое поле для JSON-координат #}
+
+        <div id="pages-container" class="pages-container">
+          {% for page in pages %}
+            <div class="page-tile"
+                 data-page-id="{{ page.id }}"
+                 data-original-url="{{ page.image.url }}">
+              <img
+                src="{% if page.censored_image %}{{ page.censored_image.url }}{% else %}{{ page.image.url }}{% endif %}"
+                class="page-thumb"
+                data-img-type="{% if page.censored_image %}censored{% else %}original{% endif %}"
+              >
+              <button type="button" class="btn-censor">Цензура</button>
+            </div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-submit">Завершить цензуру и сохранить превью</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- Подключаем Sortable.js, если нужно для перестановки, но на этапе цензуры это обычно не требуется -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
+  <!-- Модальное окно цензуры (Canvas) -->
+  <div id="censor-modal" class="modal" hidden>
+    <div class="modal-content">
+      <div class="canvas-wrapper">
+        <canvas id="censor-canvas"></canvas>
+        {# сюда динамически добавится <canvas id="overlay-canvas"> #}
+      </div>
+      <div class="controls">
+        <label>Инструмент:
+          <select id="brush-type">
+            <option value="blur">Размытие</option>
+            <option value="pixel">Пикселизация</option>
+          </select>
+        </label>
+        <label style="margin-left:15px;">Размер:
+          <input type="range" id="brush-size" min="5" max="200" value="50">
+        </label>
+        <button id="undo-censor" class="btn">Отменить действие</button>
+        <button id="save-censor" type="button" class="btn">Сохранить</button>
+        <button id="cancel-censor" type="button" class="btn">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'js/censor_artwork.js' %}" defer></script>
+
+</body>
+</html>

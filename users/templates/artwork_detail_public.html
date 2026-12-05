@@ -1,0 +1,365 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+
+{% block title %}{{ artwork.title }}{% endblock %}
+{% block body_class %}artwork-body artwork-body--public{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/report-modal.css' %}">
+  <link rel="stylesheet" href="{% static 'css/artwork_detail.css' %}">
+{% endblock %}
+
+{% block content %}
+
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+  <div id="artPublicRoot"
+       data-prepare-url="{% url 'prepare_order' %}"
+       data-confirm-url="{% url 'confirm_order' %}"
+       data-escrow-address="{{ ESCROW_ADDRESS }}"
+       data-product-id="{{ artwork.id }}"
+       data-csrf="{{ csrf_token }}">
+  </div>
+
+  <div class="vp-page">
+
+    <header class="vp-header">
+      <div class="vp-breadcrumbs">
+        <a href="/dashboard/" class="crumb">Ospyral</a>
+        <span class="sep">•</span>
+        <a href="/artwork/store/" class="crumb">Artwork Store</a>
+        <span class="sep">•</span>
+        <span class="crumb current" aria-current="page">{{ artwork.title }}</span>
+      </div>
+
+      <h1 class="vp-title">{{ artwork.title }}</h1>
+
+      <div class="vp-meta">
+        <span class="vp-chip">
+          <span class="chip-dot"></span>
+          {{ artwork.get_category_display }}
+        </span>
+
+        {% if avg_rating is not None %}
+          <span class="vp-rating" aria-label="Рейтинг {{ avg_rating|floatformat:1 }} из 5">
+            <span class="vp-stars" data-score="{{ avg_rating|floatformat:1 }}" aria-hidden="true"></span>
+            <span class="vp-score">{{ avg_rating|floatformat:1 }}</span>
+          </span>
+        {% endif %}
+
+        <span class="vp-author">
+          Автор:
+          <a class="author-link" href="{% url 'user_profile' artwork.owner.username %}">
+            {{ artwork.owner.username }}
+          </a>
+        </span>
+
+        {% if artwork.nsfw %}
+          <span class="nsfw-pill" title="Контент 18+">NSFW</span>
+        {% endif %}
+
+        <span class="vp-chip">
+          Доступно копий: {{ artwork.available_copies }}
+        </span>
+      </div>
+
+      {% if request.user.is_authenticated and request.user != artwork.owner %}
+        <div class="vp-report-row">
+          <button
+            type="button"
+            class="report-trigger"
+            data-open-report-modal="art"
+            aria-label="Отправить жалобу"
+            title="Отправить жалобу"
+          >
+            🚩
+          </button>
+        </div>
+      {% endif %}
+
+    </header>
+
+    <main class="vp-layout">
+
+      <section class="vp-main">
+
+        <div class="vp-description card">
+          <strong>Описание:</strong>
+          <p>{{ artwork.description|default:"Без описания" }}</p>
+        </div>
+
+        {% if order and escrow and escrow.status == 'HELD' %}
+          <section class="escrow-box" role="status" aria-live="polite">
+            <div class="escrow-row">
+              <div class="escrow-dot"></div>
+              <div class="escrow-text">
+                Средства удержаны. Авто-подтверждение через
+                <span id="escrow-countdown" data-seconds="{{ seconds_to_autorelease|default:0 }}">—:—</span>.
+                {% if escrow.disputed %}
+                  <span class="pill pill-danger">Возврат</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="escrow-actions">
+              {% if artwork.currency == 'USDT' %}
+                <button class="btn btn-primary"
+                        type="button"
+                        id="releaseBtnArt"
+                        data-orderid="{{ escrow.external_order_id }}">
+                  Подтвердить (он-чейн)
+                </button>
+              {% else %}
+                <form action="{% url 'confirm_art_order' order.id %}" method="post" class="inline">
+                  {% csrf_token %}
+                  <button class="btn btn-primary" type="submit">Подтвердить</button>
+                </form>
+              {% endif %}
+
+              <a class="btn btn-danger" href="{% url 'refunds_hub' %}?type=art&order={{ order.id }}">
+                Возврат
+              </a>
+            </div>
+
+            {% if artwork.currency == 'USDT' %}
+              <p class="hint muted">
+                Для USDT окончательное подтверждение — ончейн транзакция <code>release()</code>;
+                статус обновится после события.
+              </p>
+            {% endif %}
+          </section>
+        {% endif %}
+
+        <section class="block">
+          <h2 class="block-title">Страницы</h2>
+
+          <div class="card">
+            {% if has_access %}
+              <div class="page-gallery no-copy" oncontextmenu="return false">
+                {% for page in pages %}
+                  <div class="page-card">
+                    <a href="{% url 'artwork_viewer' artwork.id %}?page={{ forloop.counter }}">
+                      <img class="no-copy"
+                           src="{{ page.image.url }}"
+                           alt="Страница {{ forloop.counter }}"
+                           loading="lazy"
+                           draggable="false">
+                    </a>
+                    <div class="page-number">#{{ forloop.counter }}</div>
+                  </div>
+                {% empty %}
+                  <p class="no-pages">У этого артворка нет загруженных страниц.</p>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="page-gallery no-copy" oncontextmenu="return false">
+                {% for page in artwork.pages.all|dictsort:"order" %}
+                  <div class="page-card">
+                    <a href="{% url 'artwork_viewer' artwork.id %}?page={{ forloop.counter }}">
+                      <img class="no-copy"
+                           src="{% if page.censored_image %}{{ page.censored_image.url }}{% else %}{{ page.image.url }}{% endif %}"
+                           alt="Страница {{ forloop.counter }}{% if page.censored_image %} (цензурировано){% else %} (свободный доступ){% endif %}"
+                           loading="lazy"
+                           draggable="false">
+                    </a>
+
+                    {% if page.censored_image %}
+                      <span class="badge badge-censored" title="Показывается цензурная версия">CENSORED</span>
+                    {% else %}
+                      <span class="badge badge-sfw" title="Автор не наносил цензуру">FREE</span>
+                    {% endif %}
+
+                    <div class="page-number">Страница {{ forloop.counter }}</div>
+                  </div>
+                {% empty %}
+                  <p class="no-pages">У этого артворка нет загруженных страниц.</p>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+        {% if has_access and request.user != artwork.owner %}
+          <div class="vp-ratebox card">
+            <h3>Оценить артворк</h3>
+
+            {% if user_rating %}
+              <div class="vp-rated">
+                <span class="me">Ваша оценка:</span> {{ user_rating }} / 5 ★
+              </div>
+            {% else %}
+              <form method="post" action="{% url 'rate_artwork' artwork.id %}">
+                {% csrf_token %}
+
+                <div class="stars-input">
+                  {% for i in "12345" %}
+                    <input id="r{{ forloop.counter }}" type="radio" name="rating" value="{{ forloop.counter }}" required>
+                    <label for="r{{ forloop.counter }}" data-val="{{ forloop.counter }}" title="{{ forloop.counter }} из 5"></label>
+                  {% endfor %}
+                </div>
+
+                <div class="actions">
+                  <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+                </div>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+
+      </section>
+
+      <aside class="vp-aside" id="buy">
+        <div class="vp-pricecard card">
+
+          <div class="vp-pricewrap">
+            <span class="vp-label">Стоимость</span>
+            <div class="vp-price-line">
+              <span class="vp-price">{{ artwork.price|floatformat:2 }}</span>
+              <span class="vp-cur">{{ artwork.get_currency_display }}</span>
+            </div>
+          </div>
+
+          <div class="vp-quick">
+            {% if not has_access and artwork.is_active and artwork.available_copies > 0 and request.user != artwork.owner %}
+              {% if artwork.currency == 'USDT' %}
+                <button type="button"
+                        id="buyBtnUSDTArt"
+                        class="btn btn-primary"
+                        data-product-id="{{ artwork.id }}">
+                  Купить за {{ artwork.price|floatformat:2 }} $
+                </button>
+                <p class="hint muted">
+                  Оплата через USDT-эскроу; понадобится кошелёк (MetaMask).
+                </p>
+              {% else %}
+                <a class="btn btn-primary"
+                   href="{% url 'confirm_artwork_purchase' artwork.id %}">
+                  Приобрести за {{ artwork.price|floatformat:2 }} {{ artwork.get_currency_display }}
+                </a>
+              {% endif %}
+            {% elif has_access %}
+              <span class="vp-owned">Уже куплено</span>
+            {% elif not artwork.is_active %}
+              <span class="vp-unavailable">Товар снят с продажи</span>
+            {% elif artwork.available_copies <= 0 %}
+              <span class="vp-unavailable">Нет доступных копий</span>
+            {% endif %}
+
+            <div class="vp-read-cta">
+              <a class="btn btn-ghost btn-wide" href="{% url 'artwork_viewer' artwork.id %}">
+                Полноэкранный просмотр
+              </a>
+
+              {% if has_access or request.user.is_staff or request.user.id == artwork.owner_id %}
+                <a class="btn btn-ghost btn-wide" href="{% url 'download_artwork_zip' artwork.id %}">
+                  Скачать ZIP
+                </a>
+              {% endif %}
+            </div>
+
+            <ul class="vp-trust">
+              <li>Мгновенный доступ после покупки</li>
+              <li>48 часов — защита покупателя</li>
+              <li>Полноэкранный просмотр страниц</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="vp-stickybar">
+          <div class="price-min">
+            <span class="val">{{ artwork.price|floatformat:2 }}</span>
+            <span class="cur">{{ artwork.get_currency_display }}</span>
+          </div>
+
+          {% if not has_access and artwork.is_active and artwork.available_copies > 0 and request.user != artwork.owner %}
+            {% if artwork.currency == 'USDT' %}
+              <button id="buyBtnUSDTArtSticky"
+                      class="btn btn-primary btn-wide"
+                      data-product-id="{{ artwork.id }}">
+                Купить
+              </button>
+            {% else %}
+              <a class="btn btn-primary btn-wide"
+                 href="{% url 'confirm_artwork_purchase' artwork.id %}">
+                Купить
+              </a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  {% if request.user.is_authenticated and request.user != artwork.owner %}
+    <div class="report-modal" id="reportArtworkModal" hidden>
+      <div class="report-modal__backdrop" data-close-report-modal></div>
+
+      <div class="report-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="reportArtworkTitle">
+        <button type="button" class="report-modal__close" aria-label="Закрыть" data-close-report-modal>×</button>
+
+        <div class="report-modal__head">
+          <div class="report-modal__eyebrow">Модерация</div>
+          <h3 class="report-modal__title" id="reportArtworkTitle">Пожаловаться на артворк</h3>
+          <p class="report-modal__subtitle">
+            Жалоба будет отправлена модерации на артворк <b>{{ artwork.title }}</b>.
+          </p>
+        </div>
+
+        <form method="post" action="{% url 'report_artwork' artwork.id %}" class="report-form">
+          {% csrf_token %}
+
+          <div class="report-form__group">
+            <label for="report-art-reason">Причина</label>
+            <select id="report-art-reason" name="reason_code" class="report-input" required>
+              <option value="">Выберите причину</option>
+              <option value="SPAM">Спам</option>
+              <option value="SCAM">Мошенничество</option>
+              <option value="HARASSMENT">Оскорбления / травля</option>
+              <option value="IMPERSONATION">Выдаёт себя за другого</option>
+              <option value="COPYRIGHT">Нарушение авторских прав</option>
+              <option value="NSFW">Недопустимый 18+ контент</option>
+              <option value="PROHIBITED_CONTENT">Запрещённый контент</option>
+              <option value="MISLEADING">Обман / вводит в заблуждение</option>
+              <option value="OTHER">Другое</option>
+            </select>
+          </div>
+
+          <div class="report-form__group">
+            <label for="report-art-message">Комментарий</label>
+            <textarea
+              id="report-art-message"
+              name="message"
+              class="report-input report-input--textarea"
+              rows="5"
+              maxlength="1000"
+              placeholder="Кратко опишите проблему"
+            ></textarea>
+          </div>
+
+          <div class="report-form__actions">
+            <button type="button" class="btn btn-ghost" data-close-report-modal>
+              Отмена
+            </button>
+            <button type="submit" class="btn btn-primary">
+              Отправить жалобу
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'vendor/ethers-6.13.1.min.js' %}" defer></script>
+  <script src="{% static 'js/csrf.js' %}" defer></script>
+  <script src="{% static 'js/product_view_bg.js' %}" defer></script>
+  <script src="{% static 'js/artwork_detail_public.js' %}" defer></script>
+  <script src="{% static 'js/report-modal.js' %}" defer></script>
+{% endblock %}

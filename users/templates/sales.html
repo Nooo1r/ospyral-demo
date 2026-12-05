@@ -1,0 +1,192 @@
+{% extends "base_sidebar.html" %}
+{% load static %}
+
+{% block title %}Мои продажи{% endblock %}
+{% block body_class %}wallets-page sales-page{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/wallets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="wallets-shell sales-shell">
+  <div class="wallets-layout sales-layout">
+
+    <header class="wallets-hero glass-panel sales-hero">
+      <div class="wallets-hero__top">
+        <div class="wallets-hero__content">
+          <p class="wallets-hero__eyebrow">Финансовый раздел</p>
+          <h1 class="wallets-hero__title">Продажи</h1>
+          <p class="wallets-hero__subtitle">
+            Здесь отображаются оплаченные заказы ваших продуктов. Средства удерживаются в эскроу до завершения сделки.
+          </p>
+        </div>
+      </div>
+
+      <div class="wallets-hero__stats">
+        <div class="wallets-stat wallets-stat--accent">
+          <span class="wallets-stat__label">На странице</span>
+          <strong class="wallets-stat__value">{{ page_obj.object_list|length }}</strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Страница</span>
+          <strong class="wallets-stat__value">{{ page_obj.number }}</strong>
+        </div>
+
+        <div class="wallets-stat">
+          <span class="wallets-stat__label">Всего страниц</span>
+          <strong class="wallets-stat__value">{{ page_obj.paginator.num_pages }}</strong>
+        </div>
+      </div>
+
+      <div class="wallets-hero__nav">
+        <div class="wallets-shortcuts wallets-shortcuts--primary">
+          <a href="{% url 'wallets' %}" class="wallets-btn wallets-btn--gold">К кошелькам</a>
+          <a href="{% url 'my_purchases' %}" class="wallets-btn wallets-btn--dark">Мои покупки</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wallets-main wallets-main--full">
+      <section class="wallet-grid-section">
+        <div class="section-head">
+          <h2 class="section-title">Список продаж</h2>
+          <p class="section-subtitle">
+            Без лишних обложек — только ключевая информация по каждой продаже.
+          </p>
+        </div>
+
+        {% if page_obj.object_list %}
+          <div class="sales-list">
+            {% for o in page_obj.object_list %}
+              {% if o.product %}
+                <article class="sales-card glass-panel">
+                  <div class="sales-card__main">
+                    <div class="sales-card__top">
+                      <div>
+                        <div class="sales-card__type">Текстовый продукт</div>
+                        <h3 class="sales-card__title">{{ o.product.title }}</h3>
+                      </div>
+
+                      <div class="sales-card__badge-wrap">
+                        <span class="sales-badge {% if o.is_active %}sales-badge--ok{% else %}sales-badge--wait{% endif %}">
+                          {% if o.is_active %}Доступ открыт{% else %}Ожидание релиза{% endif %}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="sales-meta-grid">
+                      <div class="sales-meta-item">
+                        <span class="sales-meta-label">Покупатель</span>
+                        <strong class="sales-meta-value">{{ o.user.username }}</strong>
+                      </div>
+
+                      <div class="sales-meta-item">
+                        <span class="sales-meta-label">Дата</span>
+                        <strong class="sales-meta-value">
+                          {% if o.purchased_at %}{{ o.purchased_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+                        </strong>
+                      </div>
+
+                      <div class="sales-meta-item">
+                        <span class="sales-meta-label">№ заказа</span>
+                        <code class="sales-code">{{ o.public_order_no|default:"—" }}</code>
+                      </div>
+
+                      <div class="sales-meta-item sales-meta-item--wide">
+                        <span class="sales-meta-label">Payment Ref</span>
+                        <code class="sales-code sales-code--truncate" title="{{ o.payment_ref|default:'' }}">
+                          {{ o.payment_ref|default:"—" }}
+                        </code>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sales-card__actions">
+                    <a class="btn" href="{% url 'owner_text_product' o.product.id %}">Открыть</a>
+                  </div>
+                </article>
+
+              {% elif o.artwork %}
+                <article class="sales-card glass-panel">
+                  <div class="sales-card__main">
+                    <div class="sales-card__top">
+                      <div>
+                        <div class="sales-card__type">Артворк</div>
+                        <h3 class="sales-card__title">{{ o.artwork.title }}</h3>
+                      </div>
+
+                      <div class="sales-card__badge-wrap">
+                        <span class="sales-badge {% if o.status == 'RELEASED' or o.status == 'COMPLETED' %}sales-badge--ok{% else %}sales-badge--wait{% endif %}">
+                          {{ o.get_status_display|default:o.status }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="sales-meta-grid">
+                      <div class="sales-meta-item">
+                        <span class="sales-meta-label">Покупатель</span>
+                        <strong class="sales-meta-value">{{ o.user.username }}</strong>
+                      </div>
+
+                      <div class="sales-meta-item">
+                        <span class="sales-meta-label">Дата</span>
+                        <strong class="sales-meta-value">
+                          {% if o.purchased_at %}{{ o.purchased_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+                        </strong>
+                      </div>
+
+                      <div class="sales-meta-item">
+                        <span class="sales-meta-label">№ заказа</span>
+                        <code class="sales-code">{{ o.public_order_no|default:"—" }}</code>
+                      </div>
+
+                      <div class="sales-meta-item sales-meta-item--wide">
+                        <span class="sales-meta-label">Payment Ref</span>
+                        <code class="sales-code sales-code--truncate" title="{{ o.payment_ref|default:'' }}">
+                          {{ o.payment_ref|default:"—" }}
+                        </code>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sales-card__actions">
+                    <a class="btn" href="{% url 'view_artwork_private' o.artwork.id %}">Открыть</a>
+                  </div>
+                </article>
+              {% endif %}
+            {% endfor %}
+          </div>
+
+          {% if page_obj.has_other_pages %}
+            <nav class="sales-pager" aria-label="Навигация по страницам">
+              {% if page_obj.has_previous %}
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Назад</a>
+              {% else %}
+                <span class="page-link is-disabled" aria-disabled="true">Назад</span>
+              {% endif %}
+
+              <span class="subnote">Стр. {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+
+              {% if page_obj.has_next %}
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">Вперёд</a>
+              {% else %}
+                <span class="page-link is-disabled" aria-disabled="true">Вперёд</span>
+              {% endif %}
+            </nav>
+          {% endif %}
+        {% else %}
+          <div class="sales-empty glass-panel">
+            <h3 class="sales-empty__title">Пока нет продаж</h3>
+            <p class="sales-empty__text">
+              Когда пользователи начнут покупать ваши продукты, продажи появятся здесь.
+            </p>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+
+  </div>
+</div>
+{% endblock %}

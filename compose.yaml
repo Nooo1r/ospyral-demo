@@ -1,0 +1,20 @@
+services:
+  demo:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DEMO_DEBUG: "1"
+      DEMO_ALLOWED_HOSTS: "${DEMO_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1]}"
+      DEMO_SECRET_KEY: "${DEMO_SECRET_KEY:-ospyral-public-local-demo-only-2026}"
+    volumes:
+      - demo-data:/app/var
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  demo-data:

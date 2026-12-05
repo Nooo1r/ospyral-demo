@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Документ авторских прав — {{ object.title }}</title>
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/copyright_certificate.css' %}">
+</head>
+<body>
+  <div class="cert-wrapper">
+    <h1>Документ авторских прав</h1>
+    <div class="cert-meta">
+      Объект: <strong>{{ object.title }}</strong><br>
+      Тип: {{ kind }}<br>
+      Дата фиксации: {{ record.created_at|date:"d.m.Y H:i" }}
+    </div>
+
+    <pre class="cert-text">{{ certificate_text }}</pre>
+
+    <div class="cert-actions">
+      <a class="btn btn-secondary"
+         href="{% url 'download_copyright_certificate' kind object.id %}">
+        Скачать .txt
+      </a>
+      <a class="btn btn-ghost" href="{{ back_url }}">Назад</a>
+    </div>
+  </div>
+</body>
+</html>

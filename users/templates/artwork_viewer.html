@@ -1,0 +1,48 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>{{ artwork.title }} — просмотр</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{% static 'css/artwork_viewer.css' %}">
+
+</head>
+<body>
+
+  <div id="viewerRoot"
+      data-start="{{ start_page }}">
+  </div>
+
+  {{ images|json_script:"viewer-images" }}
+
+  <div class="topbar" id="topbar">
+    <div class="viewer-title" title="{{ artwork.title }}">{{ artwork.title }}</div>
+
+    <button class="btn" id="prevBtn" type="button" aria-label="Предыдущая страница">←</button>
+    <div class="page-ind">
+      <span id="cur">{{ start_page }}</span> / <span id="total">{{ images|length }}</span>
+    </div>
+    <button class="btn" id="nextBtn" type="button" aria-label="Следующая страница">→</button>
+
+    <div class="grow"></div>
+
+    <button class="btn" id="containBtn" type="button">По высоте</button>
+    <button class="btn" id="fitBtn" type="button">По ширине</button>
+    <button class="btn" id="fit1Btn" type="button">1:1</button>
+    <button class="btn" id="zoomOut" type="button" aria-label="Уменьшить">−</button>
+    <button class="btn btn-accent" id="zoomIn" type="button" aria-label="Увеличить">+</button>
+    <button class="btn" id="closeBtn" type="button">Закрыть</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <img id="img" class="img" alt="{{ artwork.title }}">
+  </div>
+
+  <div class="hint">
+    ЛКМ/ПКМ — перемещение • Колёсико — масштаб • ← → — страницы • Esc — закрыть
+  </div>
+
+  <script src="{% static 'js/artwork_viewer.js' %}" defer></script>
+</body>
+</html>

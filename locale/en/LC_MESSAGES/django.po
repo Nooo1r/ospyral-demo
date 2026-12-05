@@ -1,0 +1,821 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+# 
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-04-19 00:07+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: mysite/settings/base.py:291
+msgid "Русский"
+msgstr ""
+
+#: mysite/settings/base.py:292
+msgid "English"
+msgstr ""
+
+#: users/forms.py:53
+#, python-format
+msgid "Максимальный размер файла — %(size)d МБ."
+msgstr ""
+
+#: users/forms.py:60
+msgid "Допустим только JPEG или PNG."
+msgstr ""
+
+#: users/forms.py:67
+msgid "Файл повреждён или не является корректным изображением."
+msgstr ""
+
+#: users/forms.py:74
+#, fuzzy
+#| msgid "Галерея изображений"
+msgid "Не удалось прочитать изображение."
+msgstr "Image gallery"
+
+#: users/forms.py:77
+msgid "Слишком большое разрешение изображения."
+msgstr ""
+
+#: users/forms.py:126
+#, fuzzy
+#| msgid "Пользователей в сети"
+msgid "Пользователь с таким email уже существует."
+msgstr "Users online"
+
+#: users/forms.py:150
+msgid "Email"
+msgstr ""
+
+#: users/forms.py:151
+msgid "Пароль"
+msgstr ""
+
+#: users/forms.py:160
+msgid "Введите email"
+msgstr ""
+
+#: users/forms.py:161
+msgid "Введите пароль"
+msgstr ""
+
+#: users/forms.py:171
+msgid "Неверный email или пароль."
+msgstr ""
+
+#: users/forms.py:184
+msgid "Отображаемое имя"
+msgstr ""
+
+#: users/forms.py:189
+msgid "Описание профиля"
+msgstr ""
+
+#: users/forms.py:211
+msgid "Пользователь с таким именем уже существует."
+msgstr ""
+
+#: users/forms.py:247
+msgid "Без дополнительного фона"
+msgstr ""
+
+#: users/forms.py:276 users/forms.py:289
+#, fuzzy
+#| msgid "Пользователей в сети"
+msgid "Пользователь не определён."
+msgstr "Users online"
+
+#: users/forms.py:279
+msgid "Эта тема вам недоступна."
+msgstr ""
+
+#: users/forms.py:292
+msgid "Этот фон вам недоступен."
+msgstr ""
+
+#: users/forms.py:311
+#, fuzzy
+#| msgid "Текстовая продукция"
+msgid "Название продукта"
+msgstr "Text products"
+
+#: users/forms.py:314 users/forms.py:652
+msgid "Название"
+msgstr ""
+
+#: users/forms.py:320
+msgid "Краткое описание (10–300 симв.)"
+msgstr ""
+
+#: users/forms.py:323
+msgid "Краткое описание"
+msgstr ""
+
+#: users/forms.py:327
+#, fuzzy
+#| msgid "Количество продукций"
+msgid "Контент продукта"
+msgstr "Number of products"
+
+#: users/forms.py:348
+msgid "От 0 до 10 000 000.00, не более двух знаков после точки"
+msgstr ""
+
+#: users/forms.py:353
+msgid "Страницы"
+msgstr ""
+
+#: users/forms.py:358 users/forms.py:671
+msgid "Теги"
+msgstr ""
+
+#: users/forms.py:359
+msgid "Введите теги через #, не больше 10"
+msgstr ""
+
+#: users/forms.py:365
+msgid ""
+"Я подтверждаю, что полностью несу ответственность за содержание и "
+"последствия публикации данного продукта, включая соблюдение законодательства "
+"и правил платформы Ospyral."
+msgstr ""
+
+#: users/forms.py:371
+msgid ""
+"Чтобы продолжить, подтвердите, что вы несёте ответственность за содержание "
+"продукта."
+msgstr ""
+
+#: users/forms.py:380
+msgid ""
+"Я подтверждаю, что размещаемый продукт является оригинальным или "
+"используется на законных основаниях и не нарушает авторские и смежные права "
+"третьих лиц."
+msgstr ""
+
+#: users/forms.py:386
+msgid ""
+"Чтобы продолжить, подтвердите оригинальность продукта и отсутствие нарушения "
+"авторских прав."
+msgstr ""
+
+#: users/forms.py:531
+msgid "Количество страниц должно быть от 1 до 100."
+msgstr ""
+
+#: users/forms.py:545
+#, python-format
+msgid "Превышен общий лимит: %(used)s / %(limit)s слотов."
+msgstr ""
+
+#: users/forms.py:556
+#, python-format
+msgid "Страница %(page)s превышает лимит: %(current)s / %(limit)s символов."
+msgstr ""
+
+#: users/forms.py:567
+msgid "Минимальная цена в USDT — 5."
+msgstr ""
+
+#: users/forms.py:583 users/forms.py:764 users/forms.py:891
+msgid "Не более 10 тегов."
+msgstr ""
+
+#: users/forms.py:600
+msgid ""
+"Чтобы выбрать категорию 18+, сначала включите отображение взрослого контента "
+"и подтвердите возраст в настройках."
+msgstr ""
+
+#: users/forms.py:607
+msgid ""
+"Продукты с NSFW-контентом могут продаваться только за внутреннюю валюту OSP."
+msgstr ""
+
+#: users/forms.py:658
+msgid "Описание"
+msgstr ""
+
+#: users/forms.py:665
+#, fuzzy
+#| msgid "Количество продаж"
+msgid "Количество копий"
+msgstr "Number of sales"
+
+#: users/forms.py:666
+#, fuzzy
+#| msgid "Количество продаж"
+msgid "Количество копий для продажи"
+msgstr "Number of sales"
+
+#: users/forms.py:672
+msgid "Введите до 10 тегов через #"
+msgstr ""
+
+#: users/forms.py:688
+msgid "Цена"
+msgstr ""
+
+#: users/forms.py:689
+msgid "Только две цифры после точки (напр., 12.34)"
+msgstr ""
+
+#: users/forms.py:696
+msgid "Валюта"
+msgstr ""
+
+#: users/forms.py:709
+msgid ""
+"Я подтверждаю, что полностью несу ответственность за содержание и "
+"распространение данного альбома изображений, включая соблюдение "
+"законодательства и правил платформы Ospyral."
+msgstr ""
+
+#: users/forms.py:715
+msgid ""
+"Чтобы продолжить, подтвердите, что вы несёте ответственность за содержание "
+"альбома."
+msgstr ""
+
+#: users/forms.py:724
+msgid ""
+"Я подтверждаю, что все загружаемые изображения являются оригинальными либо "
+"используются на законных основаниях и их публикация не нарушает авторские и "
+"смежные права третьих лиц."
+msgstr ""
+
+#: users/forms.py:730
+msgid ""
+"Чтобы продолжить, подтвердите оригинальность изображений и отсутствие "
+"нарушения авторских прав."
+msgstr ""
+
+#: users/forms.py:781
+msgid ""
+"Чтобы отметить артворк как 18+, сначала включите отображение взрослого "
+"контента и подтвердите возраст в настройках."
+msgstr ""
+
+#: users/forms.py:795
+msgid "NSFW-артворки могут продаваться только за внутреннюю валюту OSP."
+msgstr ""
+
+#: users/forms.py:799
+msgid "Минимальная цена при оплате в USDT — 5.00 USDT."
+msgstr ""
+
+#: users/forms.py:897
+msgid "Цена не может быть отрицательной."
+msgstr ""
+
+#: users/forms.py:909
+msgid "Количество мест должно быть больше 0."
+msgstr ""
+
+#: users/forms.py:912
+msgid "Количество сессий должно быть больше 0."
+msgstr ""
+
+#: users/forms.py:915
+msgid "Длительность должна быть больше 0."
+msgstr ""
+
+#: users/forms.py:930
+msgid "Кратко опишите проблему"
+msgstr ""
+
+#: users/forms.py:934
+msgid "Причина жалобы"
+msgstr ""
+
+#: users/forms.py:935
+msgid "Комментарий"
+msgstr ""
+
+#: users/forms.py:941
+msgid "Комментарий слишком длинный."
+msgstr ""
+
+#: users/forms.py:952
+msgid "Опишите проблему"
+msgstr ""
+
+#: users/forms.py:959
+msgid "Я подтверждаю покупку и согласен с Правилами и Политикой сайта"
+msgstr ""
+
+#: users/forms.py:966
+msgid "Подарок"
+msgstr ""
+
+#: users/forms.py:967
+msgid "Выберите один из существующих шаблонов подарков"
+msgstr ""
+
+#: users/forms.py:970
+msgid "Сообщение получателю"
+msgstr ""
+
+#: users/forms.py:973
+msgid "Необязательное небольшое сообщение, которое увидит пользователь"
+msgstr ""
+
+#: users/forms.py:987 users/forms.py:1102
+msgid "Подтверждение пароля"
+msgstr ""
+
+#: users/forms.py:998 users/forms.py:1113
+msgid "Пароль указан неверно."
+msgstr ""
+
+#: users/forms.py:1003
+msgid "Текущий пароль"
+msgstr ""
+
+#: users/forms.py:1004
+msgid "Новый пароль"
+msgstr ""
+
+#: users/forms.py:1005
+msgid "Повторите новый пароль"
+msgstr ""
+
+#: users/forms.py:1014
+msgid "Текущий пароль указан неверно."
+msgstr ""
+
+#: users/forms.py:1023
+msgid "Новые пароли не совпадают."
+msgstr ""
+
+#: users/forms.py:1033
+msgid "Новый email"
+msgstr ""
+
+#: users/forms.py:1038
+msgid "Укажите новый email."
+msgstr ""
+
+#: users/forms.py:1041
+msgid "Это уже ваш текущий email."
+msgstr ""
+
+#: users/forms.py:1047
+msgid "Этот email уже используется другим аккаунтом."
+msgstr ""
+
+#: users/forms.py:1072
+msgid "Чтобы включить NSFW, нужно подтвердить возраст 18+."
+msgstr ""
+
+#: users/forms.py:1079
+msgid "Код 2FA"
+msgstr ""
+
+#: users/forms.py:1084
+msgid "Введите код 2FA."
+msgstr ""
+
+#: users/forms.py:1118
+msgid "Код удаления"
+msgstr ""
+
+#: users/forms.py:1123
+msgid "Введите код подтверждения удаления."
+msgstr ""
+
+#: users/forms.py:1125
+msgid "Код должен состоять из 6 цифр."
+msgstr ""
+
+#: users/services/achievements.py:204
+#, fuzzy
+#| msgid "Новостей нет."
+msgid "Новое достижение!"
+msgstr "No news."
+
+#: users/services/achievements.py:205
+#, python-format
+msgid "Вы получили достижение «%(name)s»."
+msgstr ""
+
+#: users/templates/catalog_text_products.html:33
+#: users/templates/dashboard.html:58
+msgid "Текстовая продукция"
+msgstr "Text products"
+
+#: users/templates/catalog_text_products.html:34
+msgid ""
+"Премиальная информационная продукция. Приобретайте интересную продукцию со "
+"всего мира."
+msgstr ""
+
+#: users/templates/catalog_text_products.html:41
+msgid "Поиск по названию или тегам…"
+msgstr ""
+
+#: users/templates/catalog_text_products.html:44
+msgid "Все категории"
+msgstr ""
+
+#: users/templates/catalog_text_products.html:69
+msgid "Найти"
+msgstr ""
+
+#: users/templates/catalog_text_products.html:132
+msgid "Ничего не найдено"
+msgstr ""
+
+#: users/templates/catalog_text_products.html:134
+msgid ""
+"Попробуйте изменить запрос, снять часть фильтров или выбрать другую "
+"сортировку."
+msgstr ""
+
+#: users/templates/dashboard.html:6
+msgid "Панель управления — Ospyral"
+msgstr "Dashboard — Ospyral"
+
+#: users/templates/dashboard.html:39 users/templates/user_settings.html:37
+msgid "Правила"
+msgstr "Rules"
+
+#: users/templates/dashboard.html:40 users/templates/user_settings.html:38
+msgid "Безопасность"
+msgstr "Security"
+
+#: users/templates/dashboard.html:41 users/templates/user_settings.html:39
+msgid "О нас"
+msgstr "About us"
+
+#: users/templates/dashboard.html:47
+#, python-format
+msgid ""
+"\n"
+"        Добро пожаловать, %(username)s!\n"
+"      "
+msgstr ""
+"\n"
+"        Welcome, %(username)s!\n"
+"      "
+
+#: users/templates/dashboard.html:63
+msgid ""
+"\n"
+"                    • Художественная литература.<br>\n"
+"                    • Научно-образовательные материалы.<br>\n"
+"                    • Бизнес и техническая документация.<br>\n"
+"                    • Креативные и развлекательные сценарии.<br>\n"
+"                  "
+msgstr ""
+"\n"
+"                    • Fiction literature.<br>\n"
+"                    • Scientific and educational materials.<br>\n"
+"                    • Business and technical documentation.<br>\n"
+"                    • Creative and entertainment scripts.<br>\n"
+"                  "
+
+#: users/templates/dashboard.html:74
+msgid "Раздел: тексты"
+msgstr "Section: texts"
+
+#: users/templates/dashboard.html:81
+msgid "Галерея изображений"
+msgstr "Image gallery"
+
+#: users/templates/dashboard.html:86
+msgid ""
+"\n"
+"                    • Традиционная живопись.<br>\n"
+"                    • Цифровое искусство.<br>\n"
+"                    • Фотография и визуальные эффекты.<br>\n"
+"                    • Аукционные и коллекционные работы.<br>\n"
+"                  "
+msgstr ""
+"\n"
+"                    • Traditional painting.<br>\n"
+"                    • Digital art.<br>\n"
+"                    • Photography and visual effects.<br>\n"
+"                    • Auction and collectible works.<br>\n"
+"                  "
+
+#: users/templates/dashboard.html:97
+msgid "Раздел: галерея"
+msgstr "Section: gallery"
+
+#: users/templates/dashboard.html:104
+#, fuzzy
+#| msgid "Раздел: уроки"
+msgid "Академия уроков"
+msgstr "Section: lessons"
+
+#: users/templates/dashboard.html:109
+msgid ""
+"\n"
+"                    • Креативные и художественные навыки.<br>\n"
+"                    • Бизнес и личностное развитие.<br>\n"
+"                    • Технологии и программирование.<br>\n"
+"                    • Образовательные лекции и теория.<br>\n"
+"                  "
+msgstr ""
+"\n"
+"                    • Creative and artistic skills.<br>\n"
+"                    • Business and personal development.<br>\n"
+"                    • Technology and programming.<br>\n"
+"                    • Educational lectures and theory.<br>\n"
+"                  "
+
+#: users/templates/dashboard.html:120
+msgid "Раздел: уроки"
+msgstr "Section: lessons"
+
+#: users/templates/dashboard.html:130
+msgid "Лидеры продаж:"
+msgstr "Top sellers:"
+
+#: users/templates/dashboard.html:142 users/templates/dashboard.html:157
+#: users/templates/dashboard.html:172
+msgid "Продажи"
+msgstr "Sales"
+
+#: users/templates/dashboard.html:179 users/templates/dashboard.html:236
+msgid "Недостаточно данных для отображения топа."
+msgstr "Not enough data to display the leaderboard."
+
+#: users/templates/dashboard.html:187
+msgid "Самые популярные:"
+msgstr "Most popular:"
+
+#: users/templates/dashboard.html:199 users/templates/dashboard.html:214
+#: users/templates/dashboard.html:229
+msgid "Популярность"
+msgstr "Popularity"
+
+#: users/templates/dashboard.html:244
+msgid "Общая статистика:"
+msgstr "Global statistics:"
+
+#: users/templates/dashboard.html:247
+msgid "Количество продаж"
+msgstr "Number of sales"
+
+#: users/templates/dashboard.html:251
+msgid "Пользователей в сети"
+msgstr "Users online"
+
+#: users/templates/dashboard.html:255
+msgid "Количество продукций"
+msgstr "Number of products"
+
+#: users/templates/dashboard.html:264
+msgid "Лента новостей:"
+msgstr "News feed:"
+
+#: users/templates/dashboard.html:274
+msgid "Новостей нет."
+msgstr "No news."
+
+#: users/templates/dashboard.html:281 users/templates/user_settings.html:5
+msgid "Настройки"
+msgstr "Settings"
+
+#: users/templates/user_settings.html:52
+msgid "Партнёрство и предложения"
+msgstr ""
+
+#: users/templates/user_settings.html:54
+msgid ""
+"Хотите совместный проект, интеграцию или промо? Мы открыты к интересным "
+"идеям."
+msgstr ""
+
+#: users/templates/user_settings.html:87
+msgid "Язык интерфейса"
+msgstr ""
+
+#: users/templates/user_settings.html:89
+msgid ""
+"Выберите язык, на котором будут отображаться разделы и интерфейс платформы."
+msgstr ""
+
+#: users/templates/user_settings.html:98
+msgid "Выберите язык"
+msgstr ""
+
+#: users/templates/user_settings.html:111
+msgid "Сохранить"
+msgstr ""
+
+#: users/templates/user_settings.html:889
+msgid "Поддержка"
+msgstr ""
+
+#: users/templates/user_settings.html:891
+msgid ""
+"Если что-то идёт не так — напишите нам. Чем больше деталей, тем быстрее мы "
+"решим вопрос."
+msgstr ""
+
+#: users/templates/user_settings.html:895
+msgid "Обращайтесь в поддержку в случаях:"
+msgstr ""
+
+#: users/templates/user_settings.html:897
+msgid "Нарушение ваших авторских прав."
+msgstr ""
+
+#: users/templates/user_settings.html:898
+msgid "Технические ошибки или сбои в работе платформы."
+msgstr ""
+
+#: users/templates/user_settings.html:899
+msgid "Оскорбительное поведение, злоупотребления, мошенничество."
+msgstr ""
+
+#: users/templates/user_settings.html:902
+msgid "Каналы связи:"
+msgstr ""
+
+#: users/templates/user_settings.html:937
+msgid ""
+"Пожалуйста, указывайте ссылки на продукты, ники пользователей, скриншоты и "
+"любые детали, которые помогут быстрее разобраться в ситуации."
+msgstr ""
+
+#: users/templates/user_settings.html:946
+msgid "NSFW-контент (18+)"
+msgstr ""
+
+#: users/templates/user_settings.html:948
+msgid ""
+"Управляйте показом материалов 18+. Вы всегда можете отключить их отображение."
+msgstr ""
+
+#: users/templates/user_settings.html:953
+msgid ""
+"\n"
+"              NSFW-контент может включать эротические, откровенные или иные "
+"материалы 18+.\n"
+"              По умолчанию он скрыт. Включая отображение, вы подтверждаете, "
+"что вам исполнилось 18 лет\n"
+"              и вы несёте личную ответственность за просмотр такого "
+"контента.\n"
+"              "
+msgstr ""
+
+#: users/templates/user_settings.html:965
+msgid "Показывать NSFW-контент в каталоге и поиске"
+msgstr ""
+
+#: users/templates/user_settings.html:975
+msgid ""
+"Мне уже исполнилось 18 лет, и я несу полную ответственность за просмотр "
+"контента 18+."
+msgstr ""
+
+#: users/templates/user_settings.html:981
+msgid "Возраст 18+ был подтверждён"
+msgstr ""
+
+#: users/templates/user_settings.html:988
+msgid "Сохранить NSFW-настройки"
+msgstr ""
+
+#: users/templates/user_settings.html:998
+msgid "Удаление аккаунта"
+msgstr ""
+
+#: users/templates/user_settings.html:1000
+msgid ""
+"Финальный шаг. Мы добавили задержку и подтверждение по коду, чтобы защитить "
+"вас от случайных действий."
+msgstr ""
+
+#: users/templates/user_settings.html:1006
+msgid "Вы уже запросили удаление аккаунта."
+msgstr ""
+
+#: users/templates/user_settings.html:1007
+msgid "Плановая дата окончательного удаления"
+msgstr ""
+
+#: users/templates/user_settings.html:1011
+msgid "через 7 дней"
+msgstr ""
+
+#: users/templates/user_settings.html:1014
+msgid ""
+"До наступления этой даты вы можете связаться с поддержкой и запросить "
+"восстановление."
+msgstr ""
+
+#: users/templates/user_settings.html:1018
+msgid "На ваш email"
+msgstr ""
+
+#: users/templates/user_settings.html:1019
+msgid ""
+"отправлен код подтверждения удаления. Введите его ниже, чтобы завершить "
+"деактивацию аккаунта."
+msgstr ""
+
+#: users/templates/user_settings.html:1028
+msgid "Код из письма"
+msgstr ""
+
+#: users/templates/user_settings.html:1041
+msgid "Подтвердить удаление аккаунта"
+msgstr ""
+
+#: users/templates/user_settings.html:1047
+msgid "После удаления аккаунта:"
+msgstr ""
+
+#: users/templates/user_settings.html:1050
+msgid "Ваш профиль будет деактивирован и скрыт с платформы."
+msgstr ""
+
+#: users/templates/user_settings.html:1051
+msgid ""
+"Все ваши продукты будут сняты с продажи и перестанут отображаться в каталоге."
+msgstr ""
+
+#: users/templates/user_settings.html:1052
+msgid ""
+"Продукты, которые уже купили другие пользователи, останутся доступны в их "
+"библиотеках."
+msgstr ""
+
+#: users/templates/user_settings.html:1053
+msgid ""
+"В течение 7 дней после подтверждения вы сможете запросить восстановление "
+"через поддержку, пока данные окончательно не удалены."
+msgstr ""
+
+#: users/templates/user_settings.html:1057
+msgid "Мы отправим код подтверждения на ваш email"
+msgstr ""
+
+#: users/templates/user_settings.html:1058
+msgid "Без ввода этого кода аккаунт не будет удалён."
+msgstr ""
+
+#: users/templates/user_settings.html:1108
+msgid "Запросить удаление аккаунта"
+msgstr ""
+
+#: users/templates/user_settings.html:1121
+msgid "Назад"
+msgstr ""
+
+#: users/views/artworks.py:577 users/views/text_products.py:655
+msgid "Создание продукта временно недоступно до окончания ограничения."
+msgstr ""
+
+#: users/views/artworks.py:579 users/views/text_products.py:671
+msgid ""
+"Бесплатные шаблоны закончились. Дождитесь появления следующего или зайдите "
+"позже в мастерскую."
+msgstr ""
+
+#: users/views/artworks.py:636
+msgid "Артворк будет создан без корректной обработки обложки."
+msgstr ""
+
+#: users/views/artworks.py:662 users/views/text_products.py:726
+#, fuzzy
+#| msgid "Недостаточно данных для отображения топа."
+msgid "Недостаточно шаблонов для создания продукта."
+msgstr "Not enough data to display the leaderboard."
+
+#: users/views/artworks.py:676
+msgid "Артворк создан, но возникла внутренняя ошибка при списании шаблона."
+msgstr ""
+
+#: users/views/auth.py:675 users/views/auth.py:737
+#, python-format
+msgid "Вы успешно вошли как %(username)s"
+msgstr ""
+
+#: users/views/text_products.py:698
+msgid "У вас уже 5 черновиков — удалите старый, чтобы создать новый."
+msgstr ""
+
+#: users/views/text_products.py:750
+msgid "Черновик сохранён — вы можете закончить его позже."
+msgstr ""
+
+#~ msgid "Образовательные уроки"
+#~ msgstr "Educational lessons"

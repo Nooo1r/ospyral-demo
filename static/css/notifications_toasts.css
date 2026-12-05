@@ -1,0 +1,122 @@
+:root {
+  --toast-maxw: 460px;
+  --pad: clamp(12px, 2.2vmin, 24px);
+}
+
+.toast-stack {
+  position: fixed;
+  left: calc(env(safe-area-inset-left, 0px) + var(--pad));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--pad));
+  z-index: 2000;
+  display: grid;
+  gap: 10px;
+  width: min(var(--toast-maxw), 42vw);
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 3px;
+  gap: 8px 10px;
+  padding: 11px 13px;
+
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(14, 18, 30, 0.92);
+  color: #edf1ff;
+  box-shadow: 0 10px 24px rgba(0,0,0,.30);
+  backdrop-filter: blur(8px);
+
+  animation: toast-pop 180ms ease-out both;
+  cursor: pointer;
+}
+
+.toast__content {
+  line-height: 1.4;
+  font-size: 14px;
+  color: #dfe6ff;
+}
+
+.toast__close {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: #bfc8ea;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 8px;
+}
+
+.toast__close:hover {
+  color: #fff;
+  background: rgba(255,255,255,.06);
+}
+
+.toast__timer {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c8cff, #ffd45e);
+  transform-origin: left center;
+  animation: toast-timer var(--dur, 5s) linear forwards;
+  opacity: .85;
+}
+
+.toast-info {
+  border-color: rgba(92, 135, 255, .22);
+  box-shadow: 0 8px 18px rgba(92, 135, 255, .14);
+}
+
+.toast-success {
+  border-color: rgba(17, 193, 138, .22);
+  box-shadow: 0 8px 18px rgba(17, 193, 138, .14);
+}
+
+.toast-warning {
+  border-color: rgba(255, 212, 94, .26);
+  box-shadow: 0 8px 18px rgba(255, 212, 94, .12);
+}
+
+.toast-error {
+  border-color: rgba(239, 83, 83, .26);
+  box-shadow: 0 8px 18px rgba(239, 83, 83, .14);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --toast-maxw: 92vw;
+  }
+
+  .toast {
+    padding: 10px 12px;
+    gap: 6px 8px;
+  }
+
+  .toast__close {
+    font-size: 17px;
+  }
+
+  .toast__content {
+    font-size: 13px;
+  }
+}
+
+@keyframes toast-pop {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes toast-timer {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}

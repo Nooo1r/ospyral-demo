@@ -1,0 +1,136 @@
+{% extends "admin/admin_base.html" %}
+{% load static %}
+
+{% block title %}Артворк: {{ art.title }}{% endblock %}
+{% block page_title %}Артворк: {{ art.title }}{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Детальный просмотр и модерация артворка</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <div class="admin-meta-grid">
+        <div><strong>Автор:</strong> {{ art.owner.username }}</div>
+        <div><strong>Дата загрузки:</strong> {{ art.created_at|date:"d.m.Y H:i" }}</div>
+        <div><strong>Статус:</strong> {{ art.status }}</div>
+        <div><strong>Цена:</strong> {{ art.price }} {{ art.currency }}</div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Обложка</h3>
+      <div class="admin-art-cover">
+        {% if art.original_image %}
+          <img src="{{ art.original_image.url }}" alt="Обложка {{ art.title }}">
+        {% else %}
+          <div class="admin-empty-state">Нет обложки</div>
+        {% endif %}
+      </div>
+    </section>
+
+    {% if pages %}
+      <section class="admin-card">
+        <h3 class="admin-card__title">Страницы</h3>
+        <div class="admin-art-pages">
+          {% for page in pages %}
+            <article class="admin-art-page-card">
+              <div class="admin-art-page-card__head">
+                <strong>Страница {{ page.order }}</strong>
+              </div>
+
+              {% if page.image %}
+                <div class="admin-art-page-card__block">
+                  <div class="admin-art-page-card__label">Оригинал</div>
+                  <img src="{{ page.image.url }}" alt="Страница {{ page.order }}">
+                </div>
+              {% endif %}
+
+              {% if page.censored_image %}
+                <div class="admin-art-page-card__block">
+                  <div class="admin-art-page-card__label">Цензурная версия</div>
+                  <img src="{{ page.censored_image.url }}" alt="Страница {{ page.order }} (цензура)">
+                </div>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Описание</h3>
+      <div class="admin-prose">
+        {{ art.description|linebreaksbr }}
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Публичное состояние</h3>
+
+      {% if public_state.is_publicly_visible %}
+        <div class="admin-alert admin-alert--success">
+          Арт сейчас виден пользователям в публичной части.
+        </div>
+      {% else %}
+        <div class="admin-alert admin-alert--warning">
+          Арт сейчас скрыт из публичной части.
+          {% if public_state.hidden_reasons %}
+            <ul class="admin-list">
+              {% for reason in public_state.hidden_reasons %}
+                <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="admin-kv-list">
+        <div><strong>Статус:</strong> {{ public_state.status }}</div>
+        <div><strong>Активен:</strong> {{ public_state.is_active|yesno:"Да,Нет" }}</div>
+        <div><strong>Удалён:</strong> {{ public_state.is_deleted|yesno:"Да,Нет" }}</div>
+        <div><strong>Доступных копий:</strong> {{ public_state.available_copies }}</div>
+        <div><strong>is_listed:</strong> {{ public_state.is_listed|yesno:"Да,Нет" }}</div>
+        <div>
+          <strong>Блокировка до:</strong>
+          {% if public_state.blocked_until %}
+            {{ public_state.blocked_until|date:"d.m.Y H:i" }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+      </div>
+
+      {% if art.rejection_reason %}
+        <div class="admin-note-block">
+          <strong>Причина отклонения:</strong>
+          <div>{{ art.rejection_reason }}</div>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Escrow</h3>
+      {% if open_escrows %}
+        <div class="admin-kv-list">
+          {% for e in open_escrows %}
+            <div class="admin-escrow-row">
+              <div>
+                <strong>ID {{ e.id }}</strong> — {{ e.status }}
+                {% if e.release_tx %}
+                  <span class="admin-inline-note">tx: {{ e.release_tx|slice:":10" }}…</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Активных escrow нет.</div>
+      {% endif %}
+    </section>
+
+    <div class="admin-actions">
+      <a href="{% url 'users_admin:review_artworks' %}" class="admin-btn admin-btn--ghost">← Вернуться к списку</a>
+    </div>
+  </div>
+{% endblock %}

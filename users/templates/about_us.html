@@ -1,0 +1,117 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>О нас — Ospyral</title>
+  <link rel="stylesheet" href="{% static 'css/about.css' %}">
+</head>
+<body class="about-page">
+  <section id="about-us" class="about-section">
+    <div class="about-shell">
+      <div class="about-head">
+        <p class="about-eyebrow">TEAM OSPYRAL</p>
+        <h2 class="about-title">О нас</h2>
+        <p class="about-intro">
+          Люди, которые создавали Ospyral, и те, кто особенно поддерживал проект.
+        </p>
+      </div>
+
+      <div class="about-legend" aria-label="Структура команды">
+        <span class="legend-chip legend-chip--founder">Founder</span>
+        <span class="legend-chip legend-chip--team">Core team</span>
+        <span class="legend-chip legend-chip--support">Special support</span>
+      </div>
+    </div>
+
+    <div class="about-stage" id="aboutStage">
+      <canvas class="trail-canvas" id="aboutTrailCanvas" aria-hidden="true"></canvas>
+
+      <div class="capsule-scene" id="aboutCapsuleScene">
+        <article class="person-capsule founder" style="--accent:#000000; --accent-soft:rgb(33, 33, 33);">
+          <span class="capsule-role">Founder / Project Lead</span>
+          <span class="capsule-name">Nail Makash</span>
+        </article>
+
+        <article class="person-capsule team" style="--accent:#8132ff; --accent-soft:rgb(70, 5, 175);">
+          <span class="capsule-role">Backend Developer</span>
+          <span class="capsule-name">grGrayGrgr</span>
+        </article>
+
+        <article class="person-capsule team" style="--accent:#9f67ff; --accent-soft:rgb(79, 6, 204);">
+          <span class="capsule-role">Backend Developer</span>
+          <span class="capsule-name">Alexandra--</span>
+        </article>
+
+        <article class="person-capsule team" style="--accent:#4f72ff; --accent-soft:rgb(7, 40, 170);">
+          <span class="capsule-role">Security Engineer</span>
+          <span class="capsule-name">Emiiil</span>
+        </article>
+
+        <article class="person-capsule team" style="--accent:#ff8aa7; --accent-soft:rgb(193, 27, 69);">
+          <span class="capsule-role">UI / UX Designer</span>
+          <span class="capsule-name">Lucia13866</span>
+        </article>
+
+        <article class="person-capsule team" style="--accent:#ff5a5a; --accent-soft:rgb(255, 0, 0);">
+          <span class="capsule-role">DevOps Engineer</span>
+          <span class="capsule-name">Dreamer77</span>
+        </article>
+
+        <article class="person-capsule team" style="--accent:#37ff83; --accent-soft:rgb(9, 167, 70);">
+          <span class="capsule-role">DevOps Engineer</span>
+          <span class="capsule-name">SAndreiV</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#9ff7f5; --accent-soft:rgb(112, 252, 250);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">Esenya</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#fff15a; --accent-soft:rgb(255, 242, 0);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">Daria</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#ff9900; --accent-soft:rgba(234, 140, 0, 0.94);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">SmileLover</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#0d7c2e; --accent-soft:rgb(7, 180, 16);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">Vlads1av98</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#cc4e4e; --accent-soft:rgb(197, 24, 24);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">0.ueen0.werty_</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#657dff; --accent-soft:rgba(101,125,255,.34);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">unknownAsqar</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#b77cff; --accent-soft:rgb(87, 0, 192);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">ExGen21</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#00ffea; --accent-soft:rgba(0, 255, 255, 0.81);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">Radzhan</span>
+        </article>
+
+        <article class="person-capsule supporter" style="--accent:#890000; --accent-soft:rgb(185, 0, 0);">
+          <span class="capsule-role">Special Support</span>
+          <span class="capsule-name">Ulan</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <script src="{% static 'js/about.js' %}" defer></script>
+</body>
+</html>

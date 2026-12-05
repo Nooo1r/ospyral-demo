@@ -1,0 +1,140 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Галерея изображений{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/artwork_store.css' %}">
+{% endblock %}
+{% block body_class %}store-body artstore-body{% endblock %}
+
+{% block content %}
+  <div class="store-bg" aria-hidden="true">
+    <canvas id="tpField"></canvas>
+    <div class="tp-aurora"></div>
+  </div>
+
+  <header class="artstore-hero">
+    <div class="hero-inner">
+      <div class="hero-topline">
+
+        <a href="/dashboard/" class="crumb">Ospyral</a>
+
+        <span class="sep">•</span>
+
+        <a href="/artwork/store/" class="crumb">Artwork Store</a>
+
+        <h1 class="hero-title">Галерея изображений</h1>
+        <p class="hero-sub">Магазин цифрового искусства. Приобретайте интересную продукцию со всего мира.</p>
+      </div>
+    </div>
+  </header>
+
+  <section class="filters-bar">
+    <form method="get" class="filters" id="storeSearchForm">
+      <input type="search" name="q" value="{{ q }}" class="flt flt-search" placeholder="Поиск по названию или тегам…">
+
+      <select name="cat" class="flt">
+        <option value="">Все категории</option>
+        {% for v,label in categories %}
+          <option value="{{v}}" {% if cat == v %}selected{% endif %}>{{label}}</option>
+        {% endfor %}
+      </select>
+
+      <select name="ccy" class="flt">
+        <option value="">Любая валюта</option>
+        {% for v,label in currencies %}
+          <option value="{{v}}" {% if ccy == v %}selected{% endif %}>{{label}}</option>
+        {% endfor %}
+      </select>
+      <input type="hidden" name="nsfw" value="{{ nsfw }}">
+      <input type="number" inputmode="decimal" min="0" step="0.01"
+            name="price_min" value="{{ pmin }}" class="flt flt-num" placeholder="Цена от">
+      <input type="number" inputmode="decimal" min="0" step="0.01"
+            name="price_max" value="{{ pmax }}" class="flt flt-num" placeholder="Цена до">
+
+      <select name="sort" class="flt">
+        <option value="new" {% if sort == "new" %}selected{% endif %}>Сначала новые</option>
+        <option value="price_asc" {% if sort == "price_asc" %}selected{% endif %}>Дешевле</option>
+        <option value="price_desc" {% if sort == "price_desc" %}selected{% endif %}>Дороже</option>
+      </select>
+
+      <button type="submit" class="btn btn-primary">Найти</button>
+    </form>
+
+    <div class="filters-info">
+      <span class="dot"></span>
+      Стр. {{ page.number }} из {{ page.paginator.num_pages }}
+    </div>
+  </section>
+
+  <main class="art-grid">
+    {% for a in page.object_list %}
+      <a class="art-card{% if vip %} vip-card{% endif %}"
+        style="--card-bg: {{ hex|default:'#141419' }};"
+        href="{% url 'view_artwork_public' a.id %}">
+
+        <div class="thumb">
+          <img
+            src="{{ a.get_cover_url }}"
+            alt="{{ a.title }}"
+            loading="lazy"
+            decoding="async"
+            referrerpolicy="no-referrer"
+          >
+          {% if a.nsfw %}
+            <span class="pill pill-danger" title="Контент 18+">NSFW</span>
+          {% endif %}
+        </div>
+
+        <div class="aw-desc">
+          <div class="aw-desc-inner">
+            {{ a.description|default:"Без описания" }}
+          </div>
+        </div>
+
+        <div class="meta">
+          <div class="art-author" title="{{ a.owner.get_display_name|default:a.owner.username }}">
+            {{ a.owner.get_display_name|default:a.owner.username }}
+          </div>
+
+          <div class="title" title="{{ a.title }}">
+            {{ a.title }}
+          </div>
+
+          <div class="price">
+            <span class="val">{{ a.price|floatformat:2 }}</span>
+            <span class="ccy">{{ a.get_currency_display }}</span>
+          </div>
+        </div>
+      </a>
+    {% empty %}
+      <section class="empty-state">
+        <div class="empty-emoji">🖼️</div>
+        <h3>Ничего не найдено</h3>
+        <p>Измени фильтры или ключевые слова поиска.</p>
+      </section>
+    {% endfor %}
+  </main>
+
+  <nav class="pager" role="navigation" aria-label="Пагинация">
+    {% if page.has_previous %}
+      <a class="page prev"
+        href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&cat={{ cat|urlencode }}&ccy={{ ccy|urlencode }}&nsfw={{ nsfw|urlencode }}&price_min={{ pmin|urlencode }}&price_max={{ pmax|urlencode }}&sort={{ sort|urlencode }}"
+        ‹ Предыдущая
+      </a>
+    {% endif %}
+
+    <span class="page active">Стр. {{ page.number }} из {{ page.paginator.num_pages }}</span>
+
+    {% if page.has_next %}
+      <a class="page next"
+        href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&cat={{ cat|urlencode }}&ccy={{ ccy|urlencode }}&nsfw={{ nsfw|urlencode }}&price_min={{ pmin|urlencode }}&price_max={{ pmax|urlencode }}&sort={{ sort|urlencode }}"
+        Следующая ›
+      </a>
+    {% endif %}
+  </nav>
+
+<script src="{% static 'js/artwork_store.js' %}" defer></script>
+<script src="{% static 'js/all_store_bg.js' %}" defer></script>
+{% endblock %}

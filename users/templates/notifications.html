@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Уведомления | Ospyral{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/notifications.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/dashboard_bg.js' %}" defer></script>
+  <script src="{% static 'js/notifications.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+<section class="notifications-page">
+  <div class="notifications-page__bg" aria-hidden="true">
+    <canvas id="dashboard-starfield" class="notifications-starfield"></canvas>
+    <div class="dashboard-gold-haze notifications-gold-haze"></div>
+  </div>
+
+  <div class="notifications-shell">
+    <header class="notifications-hero glass-panel">
+      <div class="notifications-hero__content">
+        <p class="notifications-hero__eyebrow">Центр событий аккаунта</p>
+        <h2 class="notifications-hero__title">Уведомления</h2>
+        <p class="notifications-hero__subtitle">
+          Здесь собраны важные системные события, действия по заказам, модерации и активности аккаунта.
+        </p>
+
+        <div class="notifications-hero__stats">
+          <div class="hero-stat hero-stat--accent">
+            <span class="hero-stat__label">Непрочитанных</span>
+            <strong class="hero-stat__value">{{ unread_notifications_count }}</strong>
+          </div>
+
+          <div class="hero-stat">
+            <span class="hero-stat__label">Всего на странице</span>
+            <strong class="hero-stat__value">
+              {% if page_obj %}{{ page_obj.paginator.count }}{% else %}{{ notifications|length }}{% endif %}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="notifications-hero__actions">
+        {% if unread_notifications_count %}
+          <form method="post" action="{% url 'notifications_mark_all_read' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="notifications-btn notifications-btn--gold" type="submit">
+              Прочитать все
+            </button>
+          </form>
+        {% endif %}
+
+        <form method="post" action="{% url 'notifications_clear_all' %}">
+          {% csrf_token %}
+          <button
+            class="notifications-btn notifications-btn--dark"
+            type="submit"
+            onclick="return confirm('Удалить все уведомления? Это действие нельзя отменить.')"
+          >
+            Очистить все
+          </button>
+        </form>
+
+        <a class="notifications-btn notifications-btn--dark" href="{% url 'notifications_list' %}">
+          Сбросить фильтры
+        </a>
+      </div>
+    </header>
+
+    <section class="notifications-toolbar glass-panel">
+      <form method="get" class="notifications-filters" id="notifications-filters">
+        <div class="filter-field">
+          <label for="id_status">Статус</label>
+          <select id="id_status" name="status">
+            <option value="" {% if not selected_status %}selected{% endif %}>Все статусы</option>
+            <option value="unread" {% if selected_status == 'unread' %}selected{% endif %}>Непрочитанные</option>
+            <option value="read" {% if selected_status == 'read' %}selected{% endif %}>Прочитанные</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="id_category">Категория</label>
+          <select id="id_category" name="category">
+            <option value="">Все категории</option>
+            {% for value, label in notification_categories %}
+              <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label for="id_level">Уровень</label>
+          <select id="id_level" name="level">
+            <option value="">Все уровни</option>
+            {% for value, label in notification_levels %}
+              <option value="{{ value }}" {% if selected_level == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button class="notifications-btn notifications-btn--gold" type="submit">Применить</button>
+          <a class="notifications-btn notifications-btn--dark" href="{% url 'notifications_list' %}">Сбросить</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="notifications-list-wrap glass-panel">
+      <div class="notifications-list-head">
+        <h2>Лента уведомлений</h2>
+        <p>Сначала показываются наиболее актуальные события.</p>
+      </div>
+
+      <div class="notifications-list">
+        {% for n in notifications %}
+          <article
+            class="notification-card notification-card--{{ n.level }} {% if not n.is_read %}is-unread{% endif %}"
+            data-card
+          >
+            <div class="notification-card__accent"></div>
+
+            <div class="notification-card__main">
+              <div class="notification-card__top">
+                <div class="notification-card__header">
+                  <div class="notification-card__badges">
+                    <span class="notification-badge notification-badge--category">
+                      {{ n.get_category_display }}
+                    </span>
+
+                    <span class="notification-badge notification-badge--level notification-badge--{{ n.level }}">
+                      {{ n.get_level_display|default:n.level|title }}
+                    </span>
+
+                    {% if not n.is_read %}
+                      <span class="notification-badge notification-badge--new">Новое</span>
+                    {% endif %}
+                  </div>
+
+                  <h3 class="notification-card__title">
+                    {{ n.title_or_fallback }}
+                  </h3>
+
+                  <div class="notification-card__meta">
+                    <span>{{ n.created_at|date:"d.m.Y" }}</span>
+                    <span class="meta-dot"></span>
+                    <span>{{ n.created_at|date:"H:i" }}</span>
+                  </div>
+                </div>
+
+                <div class="notification-card__actions">
+                  {% if n.link %}
+                    <a class="notifications-btn notifications-btn--dark notifications-btn--sm" href="{{ n.link }}">Открыть</a>
+                  {% endif %}
+
+                  {% if not n.is_read %}
+                    <form method="post" action="{% url 'notification_mark_read' n.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button class="notifications-btn notifications-btn--outline notifications-btn--sm" type="submit">Прочитано</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="notification-card__body">
+                {{ n.message|linebreaksbr }}
+              </div>
+            </div>
+          </article>
+        {% empty %}
+          <div class="notifications-empty">
+            <div class="notifications-empty__icon">✦</div>
+            <h3>Пока пусто</h3>
+            <p>
+              Важных уведомлений сейчас нет. Когда на платформе произойдут новые события,
+              они появятся здесь.
+            </p>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if page_obj and page_obj.paginator.num_pages > 1 %}
+        <nav class="notifications-pagination" aria-label="Пагинация уведомлений">
+          <div class="notifications-pagination__info">
+            Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}
+          </div>
+
+          <div class="notifications-pagination__controls">
+            {% if page_obj.has_previous %}
+              <a
+                class="notifications-btn notifications-btn--dark notifications-btn--sm"
+                href="?{% if selected_status %}status={{ selected_status|urlencode }}&{% endif %}{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}{% if selected_level %}level={{ selected_level|urlencode }}&{% endif %}page=1"
+              >
+                Первая
+              </a>
+
+              <a
+                class="notifications-btn notifications-btn--dark notifications-btn--sm"
+                href="?{% if selected_status %}status={{ selected_status|urlencode }}&{% endif %}{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}{% if selected_level %}level={{ selected_level|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}"
+              >
+                Назад
+              </a>
+            {% endif %}
+
+            <div class="notifications-pagination__pages">
+              {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                  <span class="notifications-pagination__page is-current">{{ num }}</span>
+                {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+                  <a
+                    class="notifications-pagination__page"
+                    href="?{% if selected_status %}status={{ selected_status|urlencode }}&{% endif %}{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}{% if selected_level %}level={{ selected_level|urlencode }}&{% endif %}page={{ num }}"
+                  >
+                    {{ num }}
+                  </a>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            {% if page_obj.has_next %}
+              <a
+                class="notifications-btn notifications-btn--dark notifications-btn--sm"
+                href="?{% if selected_status %}status={{ selected_status|urlencode }}&{% endif %}{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}{% if selected_level %}level={{ selected_level|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}"
+              >
+                Вперёд
+              </a>
+
+              <a
+                class="notifications-btn notifications-btn--dark notifications-btn--sm"
+                href="?{% if selected_status %}status={{ selected_status|urlencode }}&{% endif %}{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}{% if selected_level %}level={{ selected_level|urlencode }}&{% endif %}page={{ page_obj.paginator.num_pages }}"
+              >
+                Последняя
+              </a>
+            {% endif %}
+          </div>
+        </nav>
+      {% endif %}
+
+    </section>
+  </div>
+</section>
+{% endblock %}

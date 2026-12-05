@@ -1,0 +1,689 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Пользователь: {{ user_obj.username }}{% endblock %}
+{% block page_title %}Пользователь: {{ user_obj.username }}{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Просмотр аккаунта, ограничений, VIP, подарков и контента</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <div class="admin-user-head">
+        <div>
+          <h3 class="admin-card__title">@{{ user_obj.username }}</h3>
+          <div class="admin-user-meta">
+            <div><strong>Email:</strong> {{ user_obj.email|default:"—" }}</div>
+            {% if user_created_at %}
+              <div><strong>Зарегистрирован:</strong> {{ user_created_at|date:"Y-m-d H:i" }}</div>
+            {% endif %}
+            <div><strong>ID:</strong> {{ user_obj.id }}</div>
+          </div>
+        </div>
+
+        <div class="admin-user-status">
+          {% if user_obj.is_banned %}
+            <span class="admin-badge admin-badge--danger">ЗАБАНЕН</span>
+          {% elif user_obj.is_active %}
+            <span class="admin-badge admin-badge--success">АКТИВЕН</span>
+          {% else %}
+            <span class="admin-badge admin-badge--muted">НЕАКТИВЕН</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if user_obj.is_banned %}
+        <div class="admin-alert admin-alert--warning">
+          <div>
+            <strong>Статус бана:</strong>
+            {% if user_obj.ban_until %}
+              до {{ user_obj.ban_until|date:"Y-m-d H:i" }}
+            {% else %}
+              бессрочно
+            {% endif %}
+          </div>
+          {% if user_obj.ban_reason %}
+            <div class="admin-help-text">Причина: {{ user_obj.ban_reason }}</div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Управление баном</h3>
+
+      <form method="post" action="{% url 'users_admin:ban_user' user_obj.id %}" class="admin-form">
+        {% csrf_token %}
+
+        <div class="admin-form-grid admin-form-grid--two">
+          <div class="admin-field">
+            <label class="admin-label">Срок (часы)</label>
+            <input type="number" min="0" step="1" name="hours" class="admin-input" placeholder="Напр. 1, 6, 24">
+            <div class="admin-help-text">0 = бессрочно</div>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Причина</label>
+            <input type="text" name="reason" class="admin-input" placeholder="Причина блокировки">
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--warning">Забанить</button>
+
+          <div class="admin-actions__push admin-table-actions">
+            <button formaction="{% url 'users_admin:ban_user' user_obj.id %}" name="hours" value="1" class="admin-btn admin-btn--ghost" type="submit">1 ч</button>
+            <button formaction="{% url 'users_admin:ban_user' user_obj.id %}" name="hours" value="6" class="admin-btn admin-btn--ghost" type="submit">6 ч</button>
+            <button formaction="{% url 'users_admin:ban_user' user_obj.id %}" name="hours" value="24" class="admin-btn admin-btn--ghost" type="submit">24 ч</button>
+            <button formaction="{% url 'users_admin:ban_user' user_obj.id %}" name="hours" value="168" class="admin-btn admin-btn--ghost" type="submit">7 д</button>
+          </div>
+        </div>
+      </form>
+
+      {% if user_obj.is_banned %}
+        <form method="post" action="{% url 'users_admin:unban_user' user_obj.id %}" class="admin-actions admin-actions--separate">
+          {% csrf_token %}
+          <button type="submit" class="admin-btn admin-btn--success">Снять бан</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">VIP</h3>
+
+      <div class="admin-kv-list">
+        <div>
+          <strong>Текущий статус:</strong>
+          {% if current_vip_plan %}
+            <span class="admin-badge admin-badge--warning">{{ current_vip_plan.title }}</span>
+          {% else %}
+            <span class="admin-badge admin-badge--muted">Нет VIP</span>
+          {% endif %}
+        </div>
+
+        <div>
+          <strong>Активен до:</strong>
+          {% if current_vip_until %}
+            {{ current_vip_until|date:"Y-m-d H:i" }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+      </div>
+
+      <form method="post" action="{% url 'users_admin:grant_vip' user_obj.id %}" class="admin-form">
+        {% csrf_token %}
+
+        <div class="admin-form-grid admin-form-grid--three">
+          <div class="admin-field">
+            <label class="admin-label">План</label>
+            <select name="plan_id" class="admin-select" required>
+              {% for p in vip_plans %}
+                <option value="{{ p.id }}">{{ p.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Срок (часы)</label>
+            <input type="number" name="hours" min="0" step="1" class="admin-input" placeholder="например 24">
+            <div class="admin-help-text">0 = использовать стандартную логику выдачи/продления</div>
+          </div>
+
+          <div class="admin-field">
+            <label class="admin-label">Причина</label>
+            <input type="text" name="reason" class="admin-input" placeholder="промо / поддержка / бонус">
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--warning">Выдать VIP</button>
+
+          <div class="admin-actions__push admin-table-actions">
+            {% for hours, label in vip_quick %}
+              <button formaction="{% url 'users_admin:grant_vip' user_obj.id %}"
+                      name="hours" value="{{ hours }}"
+                      class="admin-btn admin-btn--ghost" type="submit">
+                {{ label }}
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      </form>
+
+      {% if has_vip_to_revoke %}
+        <form method="post" action="{% url 'users_admin:revoke_vip' user_obj.id %}" class="admin-actions admin-actions--separate">
+          {% csrf_token %}
+          <button type="submit" class="admin-btn admin-btn--danger">Снять VIP</button>
+        </form>
+
+        {% if stored_vip_rewards_count %}
+          <div class="admin-help-text" style="margin-top:10px;">
+            Отложенных VIP-наград: {{ stored_vip_rewards_count }}
+          </div>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Подарки</h3>
+
+      <form action="{% url 'users_admin:admin_give_gift' user_obj.id %}" method="post" class="admin-form">
+        {% csrf_token %}
+
+        <div class="admin-field">
+          <label class="admin-label" for="id_template">Подарок</label>
+          <select name="template" id="id_template" class="admin-select" required>
+            {% for tpl in gift_templates %}
+              <option value="{{ tpl.id }}">
+                {{ tpl.title }} ({{ tpl.get_rarity_display }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="admin-field">
+          <label class="admin-label" for="id_message">Сообщение получателю</label>
+          <textarea name="message" id="id_message" rows="4" class="admin-textarea" placeholder="Поздравление, комментарий и т.п."></textarea>
+        </div>
+
+        <div class="admin-actions">
+          <button type="submit" class="admin-btn admin-btn--primary">Выдать подарок</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Устройства и мультиаккаунты</h3>
+
+      {% if device_links %}
+        <p class="admin-card__text">
+          Максимум {{ max_device_accounts }} аккаунта на одно устройство.
+        </p>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Device ID</th>
+                <th>Кол-во аккаунтов</th>
+                <th>Статус</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in device_links %}
+                <tr>
+                  <td><code>{{ d.device_id }}</code></td>
+                  <td>{{ d.accounts_count }}</td>
+                  <td>
+                    {% if d.device_id in banned_devices %}
+                      <span class="admin-badge admin-badge--danger">Заблокировано</span>
+                    {% else %}
+                      <span class="admin-badge admin-badge--success">Активно</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="admin-table-actions">
+                      <form method="post" action="{% url 'users_admin:block_device' user_obj.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="device_id" value="{{ d.device_id }}">
+                        <input type="hidden" name="hours" value="0">
+                        <button type="submit" class="admin-btn admin-btn--danger">Заблокировать</button>
+                      </form>
+
+                      {% if d.device_id in banned_devices %}
+                        <form method="post" action="{% url 'users_admin:unblock_device' user_obj.id %}">
+                          {% csrf_token %}
+                          <input type="hidden" name="device_id" value="{{ d.device_id }}">
+                          <button type="submit" class="admin-btn admin-btn--ghost">Снять блок</button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-empty-state">Для этого пользователя ещё нет данных по устройствам.</div>
+      {% endif %}
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Последние покупки</h3>
+        <a href="{% url 'users_admin:admin_purchases' %}?q={{ user_obj.username }}" class="admin-btn admin-btn--ghost">Все покупки</a>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Тип</th>
+              <th>ID</th>
+              <th>Объект</th>
+              <th>Статус</th>
+              <th>Дата</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_purchases_text %}
+              <tr>
+                <td>text</td>
+                <td>#{{ row.id }}</td>
+                <td>{% if row.product %}{{ row.product.title }}{% else %}—{% endif %}</td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.created_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+            {% endfor %}
+            {% for row in recent_purchases_art %}
+              <tr>
+                <td>art</td>
+                <td>#{{ row.id }}</td>
+                <td>{% if row.artwork %}{{ row.artwork.title }}{% else %}—{% endif %}</td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.created_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5">Нет покупок.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Последние продажи</h3>
+        <a href="{% url 'users_admin:admin_sales' %}?q={{ user_obj.username }}" class="admin-btn admin-btn--ghost">Все продажи</a>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Тип</th>
+              <th>ID</th>
+              <th>Покупатель</th>
+              <th>Объект</th>
+              <th>Статус</th>
+              <th>Дата</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_sales_text %}
+              <tr>
+                <td>text</td>
+                <td>#{{ row.id }}</td>
+                <td>{% if row.buyer %}<a href="{% url 'users_admin:user_detail' row.user.id %}">{{ row.buyer.username }}</a>{% else %}—{% endif %}</td>
+                <td>{% if row.product %}{{ row.product.title }}{% else %}—{% endif %}</td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.created_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+            {% endfor %}
+            {% for row in recent_sales_art %}
+              <tr>
+                <td>art</td>
+                <td>#{{ row.id }}</td>
+                <td>{% if row.buyer %}<a href="{% url 'users_admin:user_detail' row.user.id %}">{{ row.buyer.username }}</a>{% else %}—{% endif %}</td>
+                <td>{% if row.artwork %}{{ row.artwork.title }}{% else %}—{% endif %}</td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.created_at|date:"Y-m-d H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6">Нет продаж.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Последние выводы</h3>
+        <a href="{% url 'users_admin:withdrawals_list' %}?status=&currency=" class="admin-btn admin-btn--ghost">Все выводы</a>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Валюта</th>
+              <th>Сумма</th>
+              <th>Статус</th>
+              <th>Дата</th>
+              <th>Детали</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_withdrawals %}
+              <tr>
+                <td>#{{ row.id }}</td>
+                <td>{{ row.currency }}</td>
+                <td>{{ row.amount }}</td>
+                <td>
+                  {% if row.status == "REJECTED" or row.status == "CANCELED" %}
+                    <span class="admin-badge admin-badge--danger">{{ row.status }}</span>
+                  {% elif row.status == "APPROVED" or row.status == "SENT" %}
+                    <span class="admin-badge admin-badge--warning">{{ row.status }}</span>
+                  {% else %}
+                    <span class="admin-badge admin-badge--muted">{{ row.status }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ row.created_at|date:"Y-m-d H:i" }}</td>
+                <td><a href="{% url 'users_admin:withdrawals_detail' row.id %}" class="admin-btn admin-btn--ghost">Открыть</a></td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6">Нет выводов.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Последние транзакции</h3>
+        <a href="{% url 'users_admin:admin_transactions' %}?q={{ user_obj.username }}" class="admin-btn admin-btn--ghost">Все транзакции</a>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Валюта</th>
+              <th>Тип</th>
+              <th>Amount</th>
+              <th>Reference</th>
+              <th>tx_hash</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_transactions %}
+              <tr>
+                <td>#{{ row.id }}</td>
+                <td>{% if row.wallet %}{{ row.wallet.currency }}{% else %}—{% endif %}</td>
+                <td>{{ row.tx_type }}</td>
+                <td>{{ row.amount }}</td>
+                <td><code>{{ row.reference }}</code></td>
+                <td>
+                  {% if row.tx_hash %}
+                    <code>{{ row.tx_hash }}</code>
+                  {% else %}
+                    <span class="admin-badge admin-badge--danger">Пустой tx_hash</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6">Нет транзакций.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Последние проводки Ledger</h3>
+        <a href="{% url 'users_admin:admin_ledger' %}?q={{ user_obj.username }}" class="admin-btn admin-btn--ghost">Все проводки</a>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Валюта</th>
+              <th>Side</th>
+              <th>Kind</th>
+              <th>Amount micros</th>
+              <th>Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent_ledgers %}
+              <tr>
+                <td>#{{ row.id }}</td>
+                <td>{% if row.wallet %}{{ row.wallet.currency }}{% else %}—{% endif %}</td>
+                <td>{{ row.side }}</td>
+                <td>{{ row.kind }}</td>
+                <td>{{ row.amount_micros }}</td>
+                <td><code>{{ row.reference }}</code></td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6">Нет проводок.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Escrow пользователя</h3>
+        <a href="{% url 'users_admin:admin_escrows' %}?q={{ user_obj.username }}" class="admin-btn admin-btn--ghost">Все escrow</a>
+      </div>
+
+      <div class="admin-form-grid admin-form-grid--two">
+        <div>
+          <h4 class="admin-subtitle">Как покупатель</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Статус</th>
+                  <th>Валюта</th>
+                  <th>Amount micros</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in recent_escrows_buyer %}
+                  <tr>
+                    <td>#{{ row.id }}</td>
+                    <td>{{ row.status }}</td>
+                    <td>{{ row.currency }}</td>
+                    <td>{{ row.amount_micros }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4">Нет записей.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="admin-subtitle">Как продавец</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Статус</th>
+                  <th>Валюта</th>
+                  <th>Amount micros</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in recent_escrows_seller %}
+                  <tr>
+                    <td>#{{ row.id }}</td>
+                    <td>{{ row.status }}</td>
+                    <td>{{ row.currency }}</td>
+                    <td>{{ row.amount_micros }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4">Нет записей.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Репорты</h3>
+        <a href="{% url 'users_admin:reports_list' %}?q={{ user_obj.username }}" class="admin-btn admin-btn--ghost">
+          Все репорты по пользователю
+        </a>
+      </div>
+
+      <div class="admin-form-grid admin-form-grid--two">
+        <div>
+          <h4 class="admin-subtitle">Полученные</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Причина</th>
+                  <th>Статус</th>
+                  <th>Отправитель</th>
+                  <th>Дата</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in recent_reports_received %}
+                  <tr>
+                    <td><a href="{% url 'users_admin:report_detail' row.id %}">#{{ row.id }}</a></td>
+                    <td>{{ row.get_reason_code_display }}</td>
+                    <td>{{ row.get_status_display }}</td>
+                    <td><a href="{% url 'users_admin:user_detail' row.reporter_id %}">{{ row.reporter.username }}</a></td>
+                    <td>{{ row.created_at|date:"Y-m-d H:i" }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="5">Нет репортов.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="admin-subtitle">Отправленные</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Причина</th>
+                  <th>Статус</th>
+                  <th>Цель</th>
+                  <th>Дата</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in recent_reports_sent %}
+                  <tr>
+                    <td><a href="{% url 'users_admin:report_detail' row.id %}">#{{ row.id }}</a></td>
+                    <td>{{ row.get_reason_code_display }}</td>
+                    <td>{{ row.get_status_display }}</td>
+                    <td><a href="{% url 'users_admin:user_detail' row.target_user_id %}">{{ row.target_user.username }}</a></td>
+                    <td>{{ row.created_at|date:"Y-m-d H:i" }}</td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="5">Нет репортов.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Текстовые продукты</h3>
+        <span class="admin-badge admin-badge--muted">{{ text_products|length }}</span>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Заголовок</th>
+              <th>Статус</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in text_products %}
+              <tr>
+                <td>{{ product.id }}</td>
+                <td>{{ product.title }}</td>
+                <td>{{ product.get_status_display }}</td>
+                <td>
+                  <div class="admin-table-actions">
+                    <a href="{% url 'users_admin:text_product_detail' product.id %}" class="admin-btn admin-btn--ghost">Открыть</a>
+                    <a href="{% url 'users_admin:delete_user_text_product' user_obj.id product.id %}" class="admin-btn admin-btn--danger">Удалить</a>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4">Нет текстовых продуктов.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-toolbar">
+        <h3 class="admin-card__title">Артворки</h3>
+        <span class="admin-badge admin-badge--muted">{{ artworks|length }}</span>
+      </div>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Заголовок</th>
+              <th>Статус</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for art in artworks %}
+              <tr>
+                <td>{{ art.id }}</td>
+                <td>{{ art.title }}</td>
+                <td>{{ art.get_status_display }}</td>
+                <td>
+                  <div class="admin-table-actions">
+                    <a href="{% url 'users_admin:artwork_detail' art.id %}" class="admin-btn admin-btn--ghost">Открыть</a>
+                    <a href="{% url 'users_admin:delete_user_artwork' user_obj.id art.id %}" class="admin-btn admin-btn--danger">Удалить</a>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4">Нет артворков.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+{% endblock %}

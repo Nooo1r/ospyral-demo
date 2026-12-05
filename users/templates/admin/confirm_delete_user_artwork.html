@@ -1,0 +1,53 @@
+{% extends "admin/admin_base.html" %}
+{% block title %}Удаление артворка{% endblock %}
+{% block page_title %}Удаление артворка{% endblock %}
+{% block page_subtitle %}
+  <p class="admin-topbar__subtitle">Подтверждение удаления пользовательского артворка</p>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-stack">
+    <section class="admin-card">
+      <h3 class="admin-card__title">Артворк</h3>
+      <div class="admin-kv-list">
+        <div><strong>ID:</strong> {{ art.id }}</div>
+        <div><strong>Название:</strong> {{ art.title }}</div>
+        <div><strong>Автор:</strong> {{ art.owner.username }}</div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <h3 class="admin-card__title">Предпросмотр</h3>
+      <div class="admin-art-pages">
+        {% for page in pages %}
+          <div class="admin-art-page-card">
+            {% if page.censored_image %}
+              <img src="{{ page.censored_image.url }}" alt="Страница {{ forloop.counter }}">
+            {% elif page.image %}
+              <img src="{{ page.image.url }}" alt="Страница {{ forloop.counter }}">
+            {% endif %}
+          </div>
+        {% empty %}
+          {% if art.original_image %}
+            <div class="admin-art-page-card">
+              <img src="{{ art.original_image.url }}" alt="{{ art.title }}">
+            </div>
+          {% else %}
+            <div class="admin-empty-state">Нет изображения для предпросмотра.</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="admin-card admin-card--danger">
+      <h3 class="admin-card__title">Подтверждение</h3>
+      <p>Вы уверены, что хотите удалить артворк «<strong>{{ art.title }}</strong>»?</p>
+
+      <form method="post" class="admin-actions">
+        {% csrf_token %}
+        <button type="submit" class="admin-btn admin-btn--danger">Да, удалить</button>
+        <a href="{% url 'users_admin:user_detail' user_id %}" class="admin-btn admin-btn--ghost">Отмена</a>
+      </form>
+    </section>
+  </div>
+{% endblock %}
