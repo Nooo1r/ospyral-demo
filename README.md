@@ -18,7 +18,7 @@ python manage.py demo_setup
 python manage.py runserver 127.0.0.1:8000
 ```
 
-Open **http://127.0.0.1:8000/** for the original home page, or **http://127.0.0.1:8000/demo/** for quick entry to a test account. On Windows, create the environment with `py -3.12 -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1` in PowerShell.
+Open **http://127.0.0.1:8000/**. This is the original project home page and the starting point for the demo. On Windows, create the environment with `py -3.12 -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1` in PowerShell.
 
 Setup creates a fresh SQLite database, fictional accounts, three original sample texts and four locally generated illustrations. It is safe to repeat: existing purchases and balances are preserved. Once dependencies are installed, the application works offline. No API keys, `.env`, PostgreSQL, Redis, email service or blockchain node are required.
 
@@ -32,7 +32,7 @@ Open the same address. Compose binds to `127.0.0.1:8000` and stores demo state i
 
 ## A two-minute walkthrough
 
-1. Open **http://127.0.0.1:8000/demo/** and choose **Войти читателем**.
+1. Open **http://127.0.0.1:8000/**, select **Войти**, and sign in as `reader@demo.example` with password `OspyralDemo2026!`. Check the agreement box and submit the original login form.
 2. Open the spiral menu and select **Библиотека**. Open a text: its full content is initially locked.
 3. Follow the purchase link, agree to the rules and confirm. The original confirmation screen displays the order; the work is available on its original detail/reader screens and under **Кошельки → Покупки**.
 4. Open the balance and ledger to see the debit. Switch to the author account to see the sale income.
@@ -45,13 +45,13 @@ The interface is in Russian. Original beta page layout and responsive behavior a
 | Reader | `reader@demo.example` | `OspyralDemo2026!` |
 | Creator | `creator@demo.example` | `OspyralDemo2026!` |
 
-Both shared test accounts start with **1,000 fictional OSP**. Quick entry uses the same accounts as email/password login, so their changes persist until reset. You can register a separate fictional account with its own starting balance.
+Both shared test accounts start with **1,000 fictional OSP**. Use these credentials in the original email/password login form; changes persist until reset. You can register a separate fictional account with its own starting balance.
 
 ## What is implemented
 
 - Original separate text library, image gallery and academy, with their native filters and sorting.
 - Original dashboard, profiles, portfolios, workshop, publication forms, settings, notifications, wallet, ledger, purchase and sales screens.
-- Original email/password and registration screens; quick demo entry is isolated at `/demo/` without altering the source home/login pages.
+- Original home, email/password login and registration screens. The single starting point is `/`; the old `/demo/` address redirects there.
 - Server-enforced access to purchased text and original images; smaller watermarked previews are public.
 - Atomic purchases, integer balance arithmetic, a 10% platform fee, seller settlement and an operation ledger.
 - Repeat purchases are idempotent. Limited image stock cannot be oversold by competing demo requests.
@@ -115,7 +115,7 @@ python manage.py makemigrations --check --dry-run
 python manage.py test --noinput
 ```
 
-The 30 automated tests cover purchases and settlement, retries, simultaneous purchases, last-copy stock, private content, registration, publication, escaping, CSRF, search, fractional balances, repeatable setup, source UI hashes, local assets, source confirmation/reader behavior and disabled external operations. Tests use a separate SQLite file and temporary media directories.
+The 31 automated tests cover purchases and settlement, retries, simultaneous purchases, last-copy stock, private content, registration, publication, escaping, CSRF, search, fractional balances, repeatable setup, source UI hashes, local assets, source confirmation/reader behavior, the canonical home-page redirect and disabled external operations. Tests use a separate SQLite file and temporary media directories.
 
 GitHub Actions runs these checks, verifies repeatable setup and static collection, then builds and starts the Docker version with a health check. It runs after this folder is pushed to a GitHub repository.
 
@@ -123,7 +123,6 @@ GitHub Actions runs these checks, verifies repeatable setup and static collectio
 
 ```text
 demo/                  Offline adapters, settlement, original route map, seed command and tests
-demo/templates/demo/   Demo account launcher only
 mysite/                Isolated Django configuration
 users/                 Original models, forms, local views, templates and template tags
 users/migrations/      Fresh demo schema; no production migration history

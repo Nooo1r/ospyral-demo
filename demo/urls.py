@@ -6,7 +6,7 @@ from . import ui, views
 
 urlpatterns = [
     path("", include("demo.original_urls")),
-    path("demo/", ui.launcher, name="demo_launcher"),
+    path("demo/", RedirectView.as_view(pattern_name="home", permanent=True), name="demo_launcher"),
     path("demo/enter/<str:role>/", ui.enter_demo, name="enter_demo"),
     path("orders/<int:order_id>/", ui.order_detail, name="demo_order"),
     path("private-media/<path:filename>", ui.media, name="demo_media"),

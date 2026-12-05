@@ -182,6 +182,8 @@ def main():
         settings.MEDIA_ROOT = workspace / "media"
         settings.ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
         django.setup()
+        from demo.services import ACCOUNTS, DEMO_PASSWORD
+
         call_command("demo_setup", stdout=io.StringIO())
         server = make_server("127.0.0.1", 0, StaticFilesHandler(get_wsgi_application()), handler_class=QuietRequests)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -214,8 +216,13 @@ def main():
                     tools.viewport()
                     tools.navigate(base, path)
                     captures.append(tools.capture(name + ".png"))
-                tools.navigate(base, "/demo/")
-                tools.evaluate("document.querySelector('form[action=\"/demo/enter/reader/\"]').requestSubmit()")
+                tools.navigate(base, "/")
+                tools.evaluate("document.querySelector('a[href=\"/login/\"]').click()")
+                tools.wait_for("location.pathname === '/login/' && document.readyState === 'complete'")
+                credentials = json.dumps({"email": ACCOUNTS["reader"]["email"], "password": DEMO_PASSWORD})
+                tools.evaluate(f"Object.entries({credentials}).forEach(([name,value]) => document.querySelector('[name=\"'+name+'\"]').value=value)")
+                tools.evaluate("document.querySelector('input[name=\"agree_rules\"]').click()")
+                tools.evaluate("document.querySelector('form.auth-form button[type=\"submit\"]').click()")
                 tools.wait_for("location.pathname === '/dashboard/' && document.readyState === 'complete'")
                 for path, name in (
                     ("/dashboard/", "dashboard"), ("/text-products/catalog/", "catalog"),

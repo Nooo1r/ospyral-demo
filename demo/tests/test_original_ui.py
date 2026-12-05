@@ -27,6 +27,17 @@ class OriginalAssetTests(SimpleTestCase):
 
 
 class OriginalFlowTests(DemoFixture, TestCase):
+    def test_legacy_demo_entry_redirects_to_original_home(self):
+        for user in (None, self.reader):
+            with self.subTest(authenticated=user is not None):
+                if user:
+                    self.client.force_login(user)
+                response = self.client.get("/demo/", follow=True)
+                self.assertEqual(response.redirect_chain, [("/", 301)])
+                self.assertTemplateUsed(response, "home.html")
+                self.assertContains(response, 'href="/login/"')
+                self.assertNotContains(response, "Демонстрация Ospyral")
+
     def test_native_original_confirmation_requires_agreement(self):
         self.client.force_login(self.reader)
         url = reverse("confirm_text_purchase", args=[self.text.pk])

@@ -60,10 +60,6 @@ def logout_view(request):
     return redirect("home")
 
 
-def launcher(request):
-    return render(request, "demo/launcher.html")
-
-
 @require_POST
 def enter_demo(request, role):
     if role not in ACCOUNTS:
